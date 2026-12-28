@@ -31,12 +31,14 @@ test.describe('Inscription partenaire', () => {
     await page.locator('#confirmPassword').fill('ExamplePassword123');
     await page.locator('#district').fill('Grand Yoff');
   }
-  test('présente les quatre catégories et les champs requis avec consentement non coché', async ({ page }) => {
+  test('présente les quatre catégories et une case de conditions décochée', async ({ page }) => {
     await page.goto('/register?type=restaurant');
     await expect(page.getByRole('radio')).toHaveCount(4);
     await page.getByRole('button', { name: 'Continuer', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Réception des paiements' })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Conditions et validation' })).toHaveCount(0);
+    await expect(page.locator('#termsAccepted')).not.toBeChecked();
+    await expect(page.getByRole('link', { name: 'conditions d’utilisation', exact: true }))
+      .toHaveAttribute('href', /conditions-generales\?version=v1-test/);
     await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).scrollIntoViewIfNeeded();
     await expect(page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true })).toBeInViewport();
     expect(submissions).toHaveLength(0);
@@ -44,37 +46,37 @@ test.describe('Inscription partenaire', () => {
   });
 
   for (const category of [{ name: 'Restaurant', code: 'RESTAURANT' }, { name: 'Boutique', code: 'SHOP' }, { name: 'Supermarché', code: 'SUPERMARKET' }, { name: 'Marché', code: 'MARKET' }]) {
-    test(`inscrit ${category.name} en attente sans le bloc conditions et validation`, async ({ page }) => {
+    test(`inscrit ${category.name} après acceptation des conditions sans code SMS`, async ({ page }) => {
       await page.goto('/register?type=restaurant');
       await page.getByRole('radio', { name: new RegExp(`^${category.name}`) }).check();
       await page.getByRole('button', { name: 'Continuer', exact: true }).click();
       await details(page);
+      await page.locator('#termsAccepted').check();
       await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).click();
       await expect(page.locator('.success-alert')).toContainText('en attente de validation');
       expect(submissions).toHaveLength(1);
       expect(submissions[0]).toMatchObject({ role: 'RESTAURANT', partnerType: category.code, district: 'Grand Yoff',
-        district: 'Grand Yoff' });
-      expect(submissions[0]['termsAccepted']).toBeUndefined();
-      expect(submissions[0]['termsVersion']).toBeUndefined();
+        termsAccepted: true, termsVersion: terms.version });
       expect(submissions[0]['phoneOtp']).toBeUndefined();
       expect(submissions[0]['registrationNumber']).toBeUndefined();
       await expect(page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true })).toBeDisabled();
     });
   }
 
-  test('accepte une inscription sans consentement affiché ni code SMS', async ({ page }) => {
+  test('bloque une inscription sans acceptation des conditions', async ({ page }) => {
     await page.goto('/register?type=restaurant');
     await page.getByRole('button', { name: 'Continuer', exact: true }).click();
     await details(page);
     await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).click();
-    await expect(page.locator('.success-alert')).toContainText('en attente de validation');
-    expect(submissions).toHaveLength(1);
+    await expect(page.getByText('Veuillez accepter les conditions d’utilisation.', { exact: true })).toBeVisible();
+    expect(submissions).toHaveLength(0);
   });
 
   test('attend la publication du texte complet et permet de lire une version', async ({ page }) => {
     termsPublished = false;
     await page.goto('/register?type=restaurant');
     await page.getByRole('button', { name: 'Continuer', exact: true }).click();
+    await expect(page.getByText('Les conditions d’utilisation seront disponibles prochainement.')).toBeVisible();
     await page.goto('/conditions-generales?version=v1-test');
     await expect(page.locator('article')).toHaveText(terms.content);
   });

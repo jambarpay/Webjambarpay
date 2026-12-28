@@ -17,7 +17,7 @@ describe('Public partner registration', () => {
       imports: [RegisterComponent],
       providers: [provideRouter([]),
         { provide: ActivatedRoute, useValue: route },
-        { provide: BackendApiClient, useValue: { post, get: () => of(null) } },
+        { provide: BackendApiClient, useValue: { post, get: () => of({ version: 'v1', content: 'Conditions de test.', publishedAt: '2026-12-28T00:00:00Z' }) } },
       ],
     });
     TestBed.overrideComponent(RegisterComponent, { set: { template: '', imports: [] } });
@@ -29,7 +29,7 @@ describe('Public partner registration', () => {
       companyName: 'Partenaire Test', email: 'awa@example.org', phone: '+221 77 000 11 22',
       hrManager: 'Awa Ndiaye', location: 'Grand Yoff', city: 'Dakar',
       password: 'ExamplePassword123', confirmPassword: 'ExamplePassword123',
-      district: 'Grand Yoff',
+      district: 'Grand Yoff', termsAccepted: true,
     });
     return result;
   }
@@ -106,6 +106,7 @@ describe('Public partner registration', () => {
     expect(form.successMessage()).toBe('');
     expect(form.form.partnerType).toBe('SHOP');
     post.and.returnValue(of({ data: { id: 'created' } }));
+    form.form.termsAccepted = true;
     await form.onSubmit();
     expect(post).toHaveBeenCalledTimes(2);
     expect(form.successMessage()).toContain('compte partenaire');
@@ -119,13 +120,17 @@ describe('Public partner registration', () => {
     expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({ role: 'ENTREPRISE' }));
     expect(post.calls.mostRecent().args[1].partnerType).toBeUndefined();
   });
-  it('registers without a terms acceptance or SMS code form', async () => {
+  it('requires terms acceptance but does not require an SMS code', async () => {
     const form = component();
     form.continueToDetails();
+    form.form.termsAccepted = false;
     await form.onSubmit();
-    expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({ role: 'RESTAURANT' }));
-    expect(post.calls.mostRecent().args[1].termsAccepted).toBeUndefined();
-    expect(post.calls.mostRecent().args[1].termsVersion).toBeUndefined();
+    expect(post).not.toHaveBeenCalled();
+    form.form.termsAccepted = true;
+    await form.onSubmit();
+    expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({
+      role: 'RESTAURANT', termsAccepted: true, termsVersion: 'v1',
+    }));
     expect(post.calls.mostRecent().args[1].phoneOtp).toBeUndefined();
   });
 

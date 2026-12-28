@@ -1,3 +1,5 @@
+import { ApiHttpError } from '../../../core/http/models/api-http.error';
+import { RestaurantTermsVersion } from '../../restaurants/domain/restaurant-terms.model';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -29,6 +31,7 @@ interface RegisterForm {
   password: string;
   confirmPassword: string;
   district: string;
+  termsAccepted: boolean;
 }
 
 @Component({
@@ -52,6 +55,9 @@ export class RegisterComponent {
   errorMessage = signal('');
   readonly registrationStep = signal<1 | 2>(1);
   readonly submitting = signal(false);
+  readonly terms = signal<RestaurantTermsVersion | null>(null);
+  readonly termsLoading = signal(false);
+  readonly termsError = signal('');
 
   form: RegisterForm = {
     partnerType: 'RESTAURANT',
@@ -66,6 +72,7 @@ export class RegisterComponent {
     password: '',
     confirmPassword: '',
     district: '',
+    termsAccepted: false,
   };
 
   readonly passwordMinLength = 8;
@@ -73,6 +80,7 @@ export class RegisterComponent {
   constructor() {
     if (this.route.snapshot.queryParamMap.get('type') === 'restaurant') {
       this.accountType.set('restaurant');
+      this.loadTerms();
     }
   }
 
@@ -87,7 +95,7 @@ export class RegisterComponent {
       && !this.cityError
       && !this.passwordError
       && !this.confirmPasswordError
-      && (this.accountType() !== 'restaurant' || !this.districtError);
+      && (this.accountType() !== 'restaurant' || (!this.districtError && !this.termsAcceptanceError));
   }
 
   togglePassword(): void {
@@ -150,6 +158,8 @@ export class RegisterComponent {
         ...(this.accountType() === 'restaurant' ? {
           partnerType: this.form.partnerType,
           district: this.form.district.trim(),
+          termsAccepted: this.form.termsAccepted,
+          termsVersion: this.terms()?.version,
         } : {}),
         sector: this.form.sector.trim() || undefined,
         employeeCount: this.form.employeeCount ? Number(this.form.employeeCount) : undefined,
@@ -162,12 +172,28 @@ export class RegisterComponent {
         : 'Entreprise inscrite avec succès. Vous pouvez maintenant vous connecter.');
     } catch (error) {
       this.errorMessage.set(this.getRegistrationErrorMessage(error));
+      if (error instanceof ApiHttpError && error.status === 409 && this.accountType() === 'restaurant') this.loadTerms();
     } finally {
       this.submitting.set(false);
     }
   }
 
   get districtError(): string { return this.form.district.trim() ? '' : 'Le quartier est requis.'; }
+
+  loadTerms(): void {
+    this.termsLoading.set(true);
+    this.termsError.set('');
+    this.form.termsAccepted = false;
+    this.api.get<RestaurantTermsVersion | null>('restaurants/terms/current').subscribe({
+      next: terms => { this.terms.set(terms); this.termsLoading.set(false); },
+      error: () => { this.terms.set(null); this.termsLoading.set(false); this.termsError.set('Impossible de charger les conditions. Réessayez.'); },
+    });
+  }
+
+  get termsAcceptanceError(): string {
+    if (!this.terms()) return 'Les conditions d’utilisation doivent être publiées avant l’inscription.';
+    return this.form.termsAccepted ? '' : 'Veuillez accepter les conditions d’utilisation.';
+  }
 
   private getRegistrationErrorMessage(error: unknown): string {
     return userErrorMessage(error, 'Impossible d’inscrire le compte pour le moment.');

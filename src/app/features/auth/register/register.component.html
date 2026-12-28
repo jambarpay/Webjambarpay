@@ -270,6 +270,21 @@
           </div>
         </div>
 
+        @if (accountType() === 'restaurant') {
+          <div class="terms-consent">
+            @if (terms(); as currentTerms) {
+              <label class="consent-label" for="termsAccepted">
+                <input id="termsAccepted" name="termsAccepted" type="checkbox" [(ngModel)]="form.termsAccepted" />
+                <span>J’accepte les <a routerLink="/conditions-generales" [queryParams]="{version: currentTerms.version}" target="_blank" rel="noopener">conditions d’utilisation</a> (version {{ currentTerms.version }}).</span>
+              </label>
+            } @else {
+              <p role="status">{{ termsLoading() ? 'Chargement des conditions…' : (termsError() || 'Les conditions d’utilisation seront disponibles prochainement.') }}</p>
+              @if (termsError()) { <button type="button" (click)="loadTerms()">Réessayer</button> }
+            }
+            @if (submitted() && termsAcceptanceError) { <small class="field-error">{{ termsAcceptanceError }}</small> }
+          </div>
+        }
+
         <button type="submit" class="btn-submit" [disabled]="submitting() || !!successMessage()" [attr.aria-busy]="submitting()">
           {{ submitting() ? 'Création en cours…' : (accountType() === 'restaurant' ? 'Créer mon compte partenaire' : 'S’inscrire') }}
         </button>
