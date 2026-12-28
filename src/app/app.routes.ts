@@ -66,6 +66,8 @@ const PUBLIC_LANDING_ROUTES: Routes = [
 
 export const routes: Routes = [
   privacyPolicyRoute,
+  { path: 'conditions-generales', title: 'Conditions générales partenaires | JambaarPay',
+    loadComponent: () => import('./features/restaurants/terms/restaurant-terms-page.component').then(m => m.RestaurantTermsPageComponent) },
   ...PUBLIC_LANDING_ROUTES,
   ...AUTH_ROUTES,
   {

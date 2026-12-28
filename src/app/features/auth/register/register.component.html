@@ -74,7 +74,7 @@
           <h2>{{ accountType() === 'restaurant' ? 'Votre établissement' : 'Informations de l’entreprise' }}</h2>
           <div class="register-fields-grid">
           <div class="field">
-            <label for="companyName">{{ accountType() === 'restaurant' ? 'Nom de l’établissement' : 'Nom de l’entreprise' }} *</label>
+            <label for="companyName">{{ accountType() === 'restaurant' ? (form.partnerType === 'RESTAURANT' ? 'Nom du restaurant' : 'Nom de l’établissement') : 'Nom de l’entreprise' }} *</label>
             <div class="input-wrapper">
               <i class="pi pi-building input-icon"></i>
               <input
@@ -110,7 +110,7 @@
             }
           </div>
           <div class="field">
-            <label for="phone">Téléphone*</label>
+            <label for="phone">Téléphone / WhatsApp *</label>
             <div class="input-wrapper phone-wrapper">
               <span class="phone-prefix">+221</span>
               <input
@@ -128,7 +128,7 @@
             }
           </div>
           <div class="field">
-            <label for="hrManager">{{ accountType() === 'restaurant' ? 'Propriétaire' : 'Responsable RH' }} *</label>
+            <label for="hrManager">{{ accountType() === 'restaurant' ? 'Nom du gérant' : 'Responsable RH' }} *</label>
             <div class="input-wrapper">
               <input
                 pInputText
@@ -198,7 +198,7 @@
           <h2>Votre adresse</h2>
           <div class="register-fields-grid access-fields-grid">
           <div class="field">
-            <label for="location">Localisation *</label>
+            <label for="location">Adresse *</label>
             <input
               pInputText
               id="location"
@@ -212,6 +212,13 @@
               <small class="field-error">{{ locationError }}</small>
             }
           </div>
+          @if (accountType() === 'restaurant') {
+            <div class="field">
+              <label for="district">Quartier *</label>
+              <input pInputText id="district" name="district" [(ngModel)]="form.district" maxlength="100" autocomplete="address-level3" placeholder="Ex : Grand Yoff" />
+              @if (submitted() && districtError) { <small class="field-error">{{ districtError }}</small> }
+            </div>
+          }
           <div class="field">
             <label for="city">Ville *</label>
             <input
@@ -277,6 +284,57 @@
           </div>
         </div>
 
+        @if (accountType() === 'restaurant') {
+          <div class="form-section">
+            <h2>Réception des paiements</h2>
+            <div class="register-fields-grid">
+              <div class="field">
+                <label for="payoutOperator">Opérateur *</label>
+                <select id="payoutOperator" name="payoutOperator" [(ngModel)]="form.payoutOperator">
+                  <option value="WAVE">Wave</option><option value="ORANGE_MONEY">Orange Money</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="payoutPhoneNumber">Numéro de réception *</label>
+                <input pInputText id="payoutPhoneNumber" name="payoutPhoneNumber" type="tel" [(ngModel)]="form.payoutPhoneNumber" placeholder="77 123 45 67" />
+                @if (submitted() && payoutPhoneError) { <small class="field-error">{{ payoutPhoneError }}</small> }
+              </div>
+              <div class="field">
+                <label for="ninea">NINEA (facultatif)</label>
+                <input pInputText id="ninea" name="ninea" [(ngModel)]="form.ninea" maxlength="20" />
+                @if (showNineaError()) { <small class="field-error">{{ nineaError }}</small> }
+              </div>
+              <div class="field">
+                <label for="salesRepCode">Code de la commerciale (facultatif)</label>
+                <input pInputText id="salesRepCode" name="salesRepCode" [(ngModel)]="form.salesRepCode" maxlength="40" />
+                @if (submitted() && salesRepCodeError) { <small class="field-error">{{ salesRepCodeError }}</small> }
+              </div>
+            </div>
+          </div>
+          <div class="form-section consent-section">
+            <h2>Conditions et validation</h2>
+            @if (terms(); as currentTerms) {
+              <label class="consent-label" for="termsAccepted">
+                <input id="termsAccepted" type="checkbox" name="termsAccepted" [(ngModel)]="form.termsAccepted" />
+                <span>J’accepte les <a routerLink="/conditions-generales" [queryParams]="{version: currentTerms.version}" target="_blank" rel="noopener">conditions générales</a> (version {{ currentTerms.version }}).</span>
+              </label>
+            } @else {
+              <p role="status">{{ termsLoading() ? 'Chargement des conditions…' : (termsError() || 'Les conditions générales seront disponibles prochainement. L’inscription sera ouverte après leur publication.') }}</p>
+              @if (termsError()) { <button type="button" (click)="loadTerms()">Réessayer</button> }
+            }
+            @if (submitted() && termsAcceptanceError) { <small class="field-error">{{ termsAcceptanceError }}</small> }
+            <div class="verification-row">
+              <button type="button" class="send-code-btn" [disabled]="!!phoneError || sendingCode()" (click)="sendPhoneCode()">{{ sendingCode() ? 'Envoi…' : (codeSentTo() ? 'Renvoyer le code' : 'Recevoir mon code') }}</button>
+              <div class="field">
+                <label for="phoneOtp">Code reçu par SMS ou WhatsApp *</label>
+                <input pInputText id="phoneOtp" name="phoneOtp" [(ngModel)]="form.phoneOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" />
+              </div>
+            </div>
+            @if (codeMessage()) { <p role="status">{{ codeMessage() }}</p> }
+            @if (submitted() && phoneOtpError) { <small class="field-error">{{ phoneOtpError }}</small> }
+            <p class="password-hint">Votre inscription sera examinée par l’administrateur. Les 6 mois de gratuité commencent à la date d’activation.</p>
+          </div>
+        }
         <button type="submit" class="btn-submit" [disabled]="submitting() || !!successMessage()" [attr.aria-busy]="submitting()">
           {{ submitting() ? 'Création en cours…' : (accountType() === 'restaurant' ? 'Créer mon compte partenaire' : 'S’inscrire') }}
         </button>

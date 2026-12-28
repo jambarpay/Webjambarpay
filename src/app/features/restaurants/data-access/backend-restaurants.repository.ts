@@ -8,15 +8,21 @@ interface BackendRestaurantDto {
   id: string;
   name: string;
   partnerType?: PartnerType;
-  registrationNumber: string;
+  registrationNumber?: string | null;
   ownerId: string;
   phoneNumber: string;
   country: string;
   city: string;
   district: string;
   street: string;
-  status: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'DISABLED';
+  status: 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'DISABLED' | 'CLOSED';
   paymentEligibilityStatus: 'ELIGIBLE' | 'NOT_ELIGIBLE' | 'SUSPENDED';
+  activatedAt?: string;
+  freeTrialEndsAt?: string;
+  salesRepCode?: string;
+  managerName?: string;
+  payoutOperator?: 'WAVE' | 'ORANGE_MONEY';
+  payoutPhoneNumber?: string;
   createdAt?: string;
   updatedAt?: string;
   ownerTemporaryPassword?: string;
@@ -25,7 +31,7 @@ interface BackendRestaurantDto {
 interface CreateRestaurantDto {
   name: string;
   partnerType: PartnerType;
-  registrationNumber: string;
+  registrationNumber?: string | null;
   ownerUserId?: string;
   ownerFirstName: string;
   ownerLastName: string;
@@ -36,6 +42,10 @@ interface CreateRestaurantDto {
   city: string;
   district: string;
   street: string;
+  managerName?: string;
+  salesRepCode?: string;
+  payoutOperator?: 'WAVE' | 'ORANGE_MONEY';
+  payoutPhoneNumber?: string;
 }
 
 interface UpdateRestaurantDto {
@@ -61,7 +71,7 @@ export class BackendRestaurantsRepository implements RestaurantsRepository {
   saveAll(restaurants: readonly Restaurant[]): Observable<void> {
     if (restaurants.some(restaurant => !this.hasBackendCreateContract(restaurant))) {
       return throwError(() => new Error(
-        'L’import backend exige registrationNumber, ownerId, téléphone et adresse structurée pour chaque restaurant.',
+        'L’import exige un propriétaire, un téléphone et une adresse structurée pour chaque restaurant.',
       ));
     }
 
@@ -78,7 +88,7 @@ export class BackendRestaurantsRepository implements RestaurantsRepository {
 
     if (!this.hasBackendCreateContract(restaurant)) {
       return throwError(() => new Error(
-        'Le restaurant doit avoir un NINEA, un propriétaire backend, un téléphone et une adresse structurée.',
+        'Le restaurant doit avoir un propriétaire, un téléphone et une adresse structurée.',
       ));
     }
 
@@ -102,6 +112,11 @@ export class BackendRestaurantsRepository implements RestaurantsRepository {
     ).pipe(map(response => this.toDomain(response)));
   }
 
+  close(id: string): Observable<Restaurant> {
+    return this.api.patch<BackendRestaurantDto>(`restaurants/${encodeURIComponent(id)}/close`, {})
+      .pipe(map(response => this.toDomain(response)));
+  }
+
   delete(id: string): Observable<void> {
     return this.api.delete<null>(`restaurants/${encodeURIComponent(id)}`)
       .pipe(map(() => undefined));
@@ -120,9 +135,15 @@ export class BackendRestaurantsRepository implements RestaurantsRepository {
       phone: dto.phoneNumber,
       totalTransactions: 0,
       totalVolume: 0,
-      registrationDate: dto.createdAt?.slice(0, 10) ?? '',
+      registrationDate: dto.createdAt ?? '',
+      ...(dto.activatedAt ? { activationDate: dto.activatedAt } : {}),
+      ...(dto.freeTrialEndsAt ? { freeTrialEndsAt: dto.freeTrialEndsAt } : {}),
+      ...(dto.salesRepCode ? { salesRepCode: dto.salesRepCode } : {}),
+      ...(dto.managerName ? { managerName: dto.managerName } : {}),
+      ...(dto.payoutOperator ? { payoutOperator: dto.payoutOperator } : {}),
+      ...(dto.payoutPhoneNumber ? { payoutPhoneNumber: dto.payoutPhoneNumber } : {}),
       status: this.toDisplayStatus(dto.status),
-      registrationNumber: dto.registrationNumber,
+      registrationNumber: dto.registrationNumber ?? undefined,
       ownerId: dto.ownerId,
       country: dto.country,
       city: dto.city,
@@ -138,7 +159,10 @@ export class BackendRestaurantsRepository implements RestaurantsRepository {
     return {
       name: restaurant.name,
       partnerType: restaurant.partnerType ?? 'RESTAURANT',
-      registrationNumber: restaurant.registrationNumber!,
+      registrationNumber: restaurant.registrationNumber?.trim() || undefined,
+      ...(restaurant.managerName ? { managerName: restaurant.managerName } : {}),
+      ...(restaurant.salesRepCode ? { salesRepCode: restaurant.salesRepCode } : {}),
+      ...(restaurant.payoutOperator ? { payoutOperator: restaurant.payoutOperator, payoutPhoneNumber: normalizePhone(restaurant.payoutPhoneNumber ?? '') } : {}),
       ...(restaurant.ownerId?.trim() ? { ownerUserId: restaurant.ownerId.trim() } : {}),
       ownerFirstName: restaurant.ownerFirstName ?? '',
       ownerLastName: restaurant.ownerLastName ?? '',
@@ -172,8 +196,7 @@ export class BackendRestaurantsRepository implements RestaurantsRepository {
       && !!restaurant.ownerPhoneNumber?.trim()
       && !!restaurant.ownerEmail?.trim();
 
-    return !!restaurant.registrationNumber?.trim()
-      && (hasExistingOwner || hasNewOwner)
+    return (hasExistingOwner || hasNewOwner)
       && !!restaurant.phone?.trim()
       && !!restaurant.country?.trim()
       && !!restaurant.city?.trim()
@@ -182,7 +205,8 @@ export class BackendRestaurantsRepository implements RestaurantsRepository {
 
   private toDisplayStatus(status: BackendRestaurantDto['status']): Restaurant['status'] {
     if (status === 'ACTIVE') return 'Actif';
-    if (status === 'SUSPENDED' || status === 'DISABLED') return 'Inactif';
+    if (status === 'SUSPENDED') return 'Suspendu';
+    if (status === 'DISABLED' || status === 'CLOSED') return 'Fermé';
     return 'En attente';
   }
 }

@@ -5,6 +5,10 @@ import { protectedPage } from '../../core/routing/protected-page';
 const ADMIN_ROLES = [USER_ROLES.admin] as const;
 
 export const ADMIN_ROUTES: Routes = [
+  protectedPage({ path: 'restaurants/conditions', title: 'Conditions générales partenaires',
+    data: { subtitle: 'Publiez les conditions et suivez les acceptations' },
+    loadComponent: () => import('../restaurants/terms/restaurant-terms-admin.component').then(m => m.RestaurantTermsAdminComponent),
+  }, ADMIN_ROLES),
   protectedPage({
     path: 'dashboard',
     title: 'Dashboard Global',

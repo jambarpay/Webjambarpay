@@ -1,3 +1,4 @@
+import { excelWorkbook } from './excel-workbook';
 import { Injectable } from '@angular/core';
 
 export interface ExportColumn<T> {
@@ -22,6 +23,14 @@ export class DataTransferService {
     }
 
     return this.parseCsv(trimmed);
+  }
+
+  exportXlsx<T>(filename: string, rows: T[], columns: ExportColumn<T>[]): void {
+    const blob = excelWorkbook(columns.map(column => column.header), rows.map(row => columns.map(column => column.value(row))));
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url; anchor.download = `${filename}.xlsx`; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   exportCsv<T>(filename: string, rows: T[], columns: ExportColumn<T>[]): void {

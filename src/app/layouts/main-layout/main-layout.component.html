@@ -4,6 +4,7 @@
   <div class="main-content">
     <app-topbar [pageTitle]="pageTitle()" [pageSubtitle]="pageSubtitle()"></app-topbar>
     <main id="main-content" class="page-content" [class.page-content-compact]="isCompactPage()" tabindex="-1">
+      <app-restaurant-terms-notice />
       <router-outlet></router-outlet>
     </main>
   </div>

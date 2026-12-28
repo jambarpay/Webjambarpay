@@ -17,7 +17,7 @@ describe('RestaurantAddComponent partner category', () => {
     fixture = TestBed.createComponent(RestaurantAddComponent);
     Object.assign(fixture.componentInstance.form, {
       name: 'Boutique Awa', ownerName: 'Awa Ndiaye', ownerEmail: 'awa@example.org',
-      phoneNumber: '770001122', city: 'Dakar', location: 'Grand Yoff',
+      phoneNumber: '770001122', city: 'Dakar', location: 'Grand Yoff', district: 'Grand Yoff', payoutPhoneNumber: '770001122',
     });
   });
 

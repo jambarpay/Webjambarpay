@@ -39,6 +39,7 @@
         }
       </div>
 
+      <a class="btn-secondary" routerLink="/restaurants/conditions">Gérer les conditions</a>
       <button class="btn-add" type="button" routerLink="/restaurants/add">Ajouter un partenaire</button>
     </div>
   </div>
@@ -51,7 +52,9 @@
         <th>Partenaires</th>
         <th>Catégorie</th>
         <th>Localisation</th>
-        <th>Transactions</th>
+        <th>Inscription</th>
+        <th>Activation</th>
+        <th>Code commerciale</th>
         <th>Statut</th>
         <th>Action</th>
       </tr>
@@ -61,7 +64,9 @@
         <td data-label="Restaurant">{{ restaurant.name }}</td>
         <td data-label="Catégorie">{{ partnerTypeLabel(restaurant.partnerType) }}</td>
         <td data-label="Localisation">{{ restaurant.address }}</td>
-        <td data-label="Transactions">{{ restaurant.totalTransactions }}</td>
+        <td data-label="Inscription">{{ restaurant.registrationDate ? (restaurant.registrationDate | date:'dd/MM/yyyy HH:mm':'UTC') : '—' }}</td>
+        <td data-label="Activation">{{ restaurant.activationDate ? (restaurant.activationDate | date:'dd/MM/yyyy HH:mm':'UTC') : '—' }}</td>
+        <td data-label="Code commerciale">{{ restaurant.salesRepCode || '—' }}</td>
         <td data-label="Statut"><app-status-badge [status]="restaurant.status"></app-status-badge></td>
         <td data-label="Action">
           <button class="action-btn" (click)="actionMenu.toggle($event)" aria-label="Actions restaurant"
@@ -74,7 +79,7 @@
     </ng-template>
     <ng-template pTemplate="emptymessage">
       <tr>
-        <td colspan="6" class="empty-message">
+        <td colspan="8" class="empty-message">
           @if (loading()) {
             <app-loading-state message="Chargement des restaurants…" />
           } @else {
@@ -101,7 +106,14 @@
         <div><span>Statut</span><app-status-badge [status]="restaurant.status"></app-status-badge></div>
         <div><span>Transactions</span><strong>{{ restaurant.totalTransactions }}</strong></div>
         <div><span>Volume total</span><strong>{{ restaurant.totalVolume }}</strong></div>
+        <div><span>Gérant</span><strong>{{ restaurant.managerName || 'Non renseigné' }}</strong></div>
+        <div><span>Compte de réception</span><strong>{{ restaurant.payoutOperator || '—' }} · {{ restaurant.payoutPhoneNumber || '—' }}</strong></div>
+        <div><span>NINEA</span><strong>{{ restaurant.registrationNumber || 'Non renseigné' }}</strong></div>
+        <div><span>Code commerciale</span><strong>{{ restaurant.salesRepCode || '—' }}</strong></div>
+        <div><span>Première activation</span><strong>{{ restaurant.activationDate ? (restaurant.activationDate | date:'dd/MM/yyyy HH:mm':'UTC') : 'En attente' }}</strong></div>
+        <div><span>Fin des 6 mois gratuits</span><strong>{{ restaurant.freeTrialEndsAt ? (restaurant.freeTrialEndsAt | date:'dd/MM/yyyy HH:mm':'UTC') : 'À partir de l’activation' }}</strong></div>
       </div>
+      <app-restaurant-consent-history [restaurantId]="restaurant.id" />
     }
   </p-dialog>
 
@@ -126,7 +138,8 @@
       <input id="restaurant-edit-city" pInputText [(ngModel)]="editForm.city" name="city" required />
       <div class="dialog-actions">
         <button class="btn-secondary" type="button" (click)="closeEdit()">Annuler</button>
-        <button class="btn-add" type="submit" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+        <a class="btn-secondary" routerLink="/restaurants/conditions">Gérer les conditions</a>
+      <button class="btn-add" type="submit" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
       </div>
     </form>
   </p-dialog>

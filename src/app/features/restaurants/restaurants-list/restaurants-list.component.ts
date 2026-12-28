@@ -1,3 +1,5 @@
+import { RestaurantConsentHistoryComponent } from '../terms/restaurant-consent-history.component';
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, signal, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -19,7 +21,7 @@ import { ConfirmationDialogService } from '../../../core/ui/confirmation-dialog.
 
 @Component({
     selector: 'app-restaurants-list',
-    imports: [FormsModule, RouterModule, TableModule, InputTextModule, MenuModule, DialogModule, EmptyStateComponent, FeedbackMessageComponent, LoadingStateComponent, PaginationComponent, StatusBadgeComponent, PartnerTypePickerComponent],
+    imports: [DatePipe, RestaurantConsentHistoryComponent, FormsModule, RouterModule, TableModule, InputTextModule, MenuModule, DialogModule, EmptyStateComponent, FeedbackMessageComponent, LoadingStateComponent, PaginationComponent, StatusBadgeComponent, PartnerTypePickerComponent],
     providers: [RestaurantsListFacade],
     templateUrl: './restaurants-list.component.html',
     styleUrls: ['./restaurants-list.component.scss'],
@@ -54,16 +56,18 @@ export class RestaurantsListComponent {
     const items: MenuItem[] = [
       { label: 'Voir détails', icon: 'pi pi-eye', command: () => this.viewDetails(restaurant) },
       { label: 'Modifier', icon: 'pi pi-pencil', command: () => this.startEdit(restaurant) },
-      { label: 'Désactiver', icon: 'pi pi-ban', styleClass: 'danger-item', command: () => void this.disable(restaurant) },
+      ...(restaurant.status === 'Actif' ? [{ label: 'Suspendre', icon: 'pi pi-ban', styleClass: 'danger-item', command: () => void this.disable(restaurant) }] : []),
     ];
 
-    if (restaurant.status !== 'Actif') {
+    if (restaurant.status !== 'Actif' && restaurant.status !== 'Fermé') {
       items.splice(2, 0, {
         label: 'Activer',
         icon: 'pi pi-check-circle',
         command: () => void this.activate(restaurant),
       });
     }
+
+    if (restaurant.status !== 'Fermé') items.push({ label: 'Fermer', icon: 'pi pi-lock', command: () => void this.closeAccount(restaurant) });
 
     items.push({
       label: 'Supprimer',
@@ -201,10 +205,10 @@ export class RestaurantsListComponent {
 
   async disable(restaurant: Restaurant): Promise<void> {
     if (!await this.confirmation.confirm({
-      title: 'Désactiver le restaurant ?',
-      message: `Désactiver le restaurant « ${restaurant.name} » ?`,
+      title: 'Suspendre le restaurant ?',
+      message: `Suspendre le restaurant « ${restaurant.name} » ?`,
       details: 'Il restera visible dans la liste administrateur.',
-      confirmLabel: 'Désactiver le restaurant',
+      confirmLabel: 'Suspendre le restaurant',
       tone: 'warning',
     })) {
       return;
@@ -223,6 +227,12 @@ export class RestaurantsListComponent {
     } catch (error) {
       this.facade.setErrorFeedback(error, 'Activation du restaurant impossible.');
     }
+  }
+
+  async closeAccount(restaurant: Restaurant): Promise<void> {
+    if (!await this.confirmation.confirm({ title: 'Fermer le restaurant ?', message: `Fermer définitivement « ${restaurant.name} » ?`, details: 'Son historique sera conservé. Le compte ne pourra plus recevoir de paiements ni être réactivé.', confirmLabel: 'Fermer le restaurant' })) return;
+    try { await this.facade.closeRestaurant(restaurant); }
+    catch (error) { this.facade.setErrorFeedback(error, 'Fermeture impossible.'); }
   }
 
   async delete(restaurant: Restaurant): Promise<void> {

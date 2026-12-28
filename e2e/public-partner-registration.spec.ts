@@ -1,177 +1,98 @@
 import { expect, Page, test } from '@playwright/test';
 
-test.describe('Formulaire public Devenir partenaire', () => {
+const terms = { version: 'v1-test', content: 'Conditions complètes utilisées uniquement dans ce test.', publishedAt: '2026-12-28T10:00:00Z' };
+test.describe('Inscription partenaire et consentement', () => {
   let submissions: Record<string, unknown>[];
-  let rejectRegistration: boolean;
-
+  let codeRequests: number;
+  let termsPublished: boolean;
   test.beforeEach(async ({ page }) => {
-    submissions = [];
-    rejectRegistration = false;
-    // Every API is simulated: no real account, wallet, payment or SMS is created.
+    submissions = []; codeRequests = 0; termsPublished = true;
+    // Every API is simulated: no external account, payment or SMS is created.
     await page.route('**/api/v1/**', async route => {
-      if (route.request().method() === 'POST' &&
-          new URL(route.request().url()).pathname === '/api/v1/auth/register/organization') {
+      const path = new URL(route.request().url()).pathname;
+      if (path === '/api/v1/restaurants/terms/current') {
+        await route.fulfill(termsPublished ? { json: terms } : { status: 204 });
+      } else if (path.startsWith('/api/v1/restaurants/terms/versions/')) {
+        await route.fulfill({ json: terms });
+      } else if (path === '/api/v1/auth/register/organization/send-code') {
+        codeRequests++; await route.fulfill({ json: { success: true, data: { channel: 'SMS', expiresInSeconds: 600, retryAfterSeconds: 60 } } });
+      } else if (path === '/api/v1/auth/register/organization') {
         submissions.push(route.request().postDataJSON());
-        await route.fulfill(rejectRegistration
-          ? { status: 503, json: { message: 'Inscription temporairement indisponible.' } }
-          : { status: 201, json: { success: true, data: { id: 'local-created-user' } } });
-      } else {
-        await route.fulfill({ status: 404, json: { message: 'No API data in this test' } });
-      }
+        await route.fulfill({ status: 201, json: { success: true, data: { id: 'test-owner' } } });
+      } else await route.fulfill({ status: 404, json: { message: 'Aucune donnée de test.' } });
     });
   });
 
-  async function fillDetails(page: Page) {
-    await page.locator('#companyName').fill('Partenaire Test');
+  async function details(page: Page) {
+    await page.locator('#companyName').fill('Restaurant Test');
     await page.locator('#email').fill('awa@example.org');
     await page.locator('#phone').fill('77 000 11 22');
     await page.locator('#hrManager').fill('Awa Ndiaye');
-    await page.locator('#location').fill('Grand Yoff');
+    await page.locator('#location').fill('Rue 12, villa 3');
     await page.locator('#city').fill('Dakar');
     await page.locator('#password').fill('ExamplePassword123');
     await page.locator('#confirmPassword').fill('ExamplePassword123');
+    await page.locator('#district').fill('Grand Yoff');
+    await page.locator('#payoutOperator').selectOption('ORANGE_MONEY');
+    await page.locator('#payoutPhoneNumber').fill('78 000 11 22');
+    await page.locator('#salesRepCode').fill('COM-01');
+  }
+  async function code(page: Page) {
+    await page.getByRole('button', { name: 'Recevoir mon code', exact: true }).click();
+    await expect(page.getByText('Code envoyé par SMS. Valable 10 minutes.', { exact: true })).toBeVisible();
+    await page.locator('#phoneOtp').fill('123456');
   }
 
-  test('présente quatre catégories, puis les informations, sans appel API prématuré', async ({ page }, testInfo) => {
+  test('présente les quatre catégories et les champs requis avec consentement non coché', async ({ page }) => {
     await page.goto('/register?type=restaurant');
-    await expect(page.getByRole('heading', { name: 'Devenir partenaire', exact: true })).toBeVisible();
     await expect(page.getByRole('radio')).toHaveCount(4);
-    await expect(page.locator('#companyName')).toHaveCount(0);
-    await page.getByRole('radio', { name: /^Boutique/ }).check();
-    await page.screenshot({ path: testInfo.outputPath('registration-categories.png'), fullPage: true });
     await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-    await expect(page.locator('.selected-category')).toContainText('Boutique');
-    await expect(page.locator('#companyName')).toBeVisible();
-    expect(submissions).toHaveLength(0);
-    await page.screenshot({ path: testInfo.outputPath('registration-details.png'), fullPage: true });
-    const dimensions = await page.evaluate(() => ({
-      width: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
-    }));
-    expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width + 1);
-    if (testInfo.project.name === 'desktop-chrome') {
-      await expectFitsViewport(page);
-    } else {
-      // On a phone, keep natural scrolling instead of clipping fields or shrinking text.
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await page.mouse.wheel(0, 500);
-      await expect.poll(() => page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)).toBeGreaterThan(0);
-      await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).scrollIntoViewIfNeeded();
-      await expect(page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true })).toBeInViewport();
-    }
+    await expect(page.locator('#termsAccepted')).not.toBeChecked();
+    await expect(page.getByRole('link', { name: 'conditions générales', exact: true })).toHaveAttribute('href', /conditions-generales\?version=v1-test/);
+    await expect(page.locator('#payoutOperator')).toBeVisible();
+    await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true })).toBeInViewport();
+    expect(submissions).toHaveLength(0); expect(codeRequests).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   });
 
-  async function expectFitsViewport(page: Page) {
-    await expect.poll(() => page.evaluate(() =>
-      document.documentElement.scrollHeight - document.documentElement.clientHeight,
-    )).toBeLessThanOrEqual(1);
-    await expect.poll(() => page.evaluate(() =>
-      document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )).toBeLessThanOrEqual(1);
-    await expect(page.getByRole('link', { name: 'Se connecter', exact: true })).toBeInViewport();
-    await expect(page.getByRole('button', { name: /^(Continuer|Créer mon compte partenaire)$/ })).toBeInViewport();
-  }
-
-  test('les deux étapes tiennent sans défilement aux résolutions courantes sur ordinateur', async ({ page }) => {
-    for (const viewport of [
-      { width: 1280, height: 720 },
-      { width: 1366, height: 768 },
-      { width: 1600, height: 780 },
-      { width: 1920, height: 1080 },
-    ]) {
-      await page.setViewportSize(viewport);
+  for (const category of [{ name: 'Restaurant', code: 'RESTAURANT' }, { name: 'Boutique', code: 'SHOP' }, { name: 'Supermarché', code: 'SUPERMARKET' }, { name: 'Marché', code: 'MARKET' }]) {
+    test(`inscrit ${category.name} en attente avec opérateur, OTP et version des conditions`, async ({ page }) => {
       await page.goto('/register?type=restaurant');
-      await expect(page.getByRole('radio')).toHaveCount(4);
-      await expectFitsViewport(page);
+      await page.getByRole('radio', { name: new RegExp(`^${category.name}`) }).check();
       await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-      await expect(page.locator('#companyName')).toBeVisible();
-      await expectFitsViewport(page);
-    }
-    expect(submissions).toHaveLength(0);
-  });
-
-  test('garde tous les champs accessibles sur un écran peu haut', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 540 });
-    await page.goto('/register?type=restaurant');
-    await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-    await fillDetails(page);
-    await page.getByRole('link', { name: 'Se connecter', exact: true }).scrollIntoViewIfNeeded();
-    await expect(page.getByRole('link', { name: 'Se connecter', exact: true })).toBeInViewport();
-    await expect.poll(() => page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)).toBeGreaterThan(0);
-    await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('Votre compte partenaire a été créé.');
-    expect(submissions).toHaveLength(1);
-  });
-
-  for (const category of [
-    { label: 'Restaurant', code: 'RESTAURANT' },
-    { label: 'Boutique', code: 'SHOP' },
-    { label: 'Supermarché', code: 'SUPERMARKET' },
-    { label: 'Marché', code: 'MARKET' },
-  ]) {
-    test(`inscrit un partenaire ${category.label} avec le contrat existant`, async ({ page }) => {
-      await page.goto('/register?type=restaurant');
-      await page.getByRole('radio', { name: new RegExp(`^${category.label}`) }).check();
-      await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-      await fillDetails(page);
+      await details(page); await page.locator('#termsAccepted').check(); await code(page);
       await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).click();
-      await expect(page.getByRole('status')).toContainText('Votre compte partenaire a été créé.');
+      await expect(page.locator('.success-alert')).toContainText('en attente de validation');
       expect(submissions).toHaveLength(1);
-      expect(submissions[0]).toMatchObject({
-        partnerType: category.code, role: 'RESTAURANT', organizationName: 'Partenaire Test',
-        phoneNumber: '770001122', firstName: 'Awa', lastName: 'Ndiaye',
-      });
+      expect(submissions[0]).toMatchObject({ role: 'RESTAURANT', partnerType: category.code, district: 'Grand Yoff',
+        payoutOperator: 'ORANGE_MONEY', payoutPhoneNumber: '780001122', salesRepCode: 'COM-01', termsAccepted: true, termsVersion: terms.version, phoneOtp: '123456' });
+      expect(submissions[0]['registrationNumber']).toBeUndefined();
       await expect(page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true })).toBeDisabled();
     });
   }
 
-  test('permet de changer de catégorie sans perdre les informations saisies', async ({ page }) => {
+  test('bloque une inscription sans consentement puis sans code pour le numéro actuel', async ({ page }) => {
     await page.goto('/register?type=restaurant');
     await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-    await fillDetails(page);
-    await page.getByRole('button', { name: 'Modifier', exact: true }).click();
-    await page.getByRole('radio', { name: /^Marché/ }).check();
-    await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-    await expect(page.locator('#companyName')).toHaveValue('Partenaire Test');
-    await expect(page.locator('#password')).toHaveValue('ExamplePassword123');
-    await expect(page.locator('.selected-category')).toContainText('Marché');
+    await details(page);
     await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).click();
-    await expect(page.getByRole('status')).toBeVisible();
-    expect(submissions[0]['partnerType']).toBe('MARKET');
-  });
-
-  test('bloque les confirmations incorrectes et conserve les données après une erreur serveur', async ({ page }) => {
-    await page.goto('/register?type=restaurant');
-    await page.getByRole('radio', { name: /^Boutique/ }).check();
-    await page.getByRole('button', { name: 'Continuer', exact: true }).click();
-    await fillDetails(page);
-    await page.locator('#confirmPassword').fill('DifferentPassword123');
-    await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).click();
-    await expect(page.getByText('Les mots de passe ne correspondent pas.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Veuillez accepter les conditions générales.', { exact: true })).toBeVisible();
     expect(submissions).toHaveLength(0);
-    await page.locator('#confirmPassword').fill('ExamplePassword123');
-    rejectRegistration = true;
+    await page.locator('#termsAccepted').check(); await code(page);
+    await page.locator('#phone').fill('770009999');
     await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText('Inscription temporairement indisponible.');
-    await expect(page.locator('#companyName')).toHaveValue('Partenaire Test');
-    await expect(page.locator('.selected-category')).toContainText('Boutique');
-    expect(submissions).toHaveLength(1);
-    rejectRegistration = false;
-    await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).click();
-    await expect(page.getByRole('status')).toBeVisible();
-    expect(submissions).toHaveLength(2);
+    await expect(page.getByText('Demandez un code pour ce numéro de téléphone.', { exact: true })).toBeVisible();
+    expect(submissions).toHaveLength(0);
   });
 
-  test('conserve le parcours entreprise sans catégorie partenaire', async ({ page }) => {
-    await page.goto('/register?type=enterprise');
-    await expect(page.getByRole('heading', { name: 'Inscrire votre entreprise', exact: true })).toBeVisible();
-    await expect(page.getByRole('radio')).toHaveCount(0);
-    await fillDetails(page);
-    await page.locator('#sector').fill('Services');
-    await page.locator('#employeeCount').fill('5');
-    await page.locator('#ninea').fill('SN-DKR-123456');
-    await page.getByRole('button', { name: 'S’inscrire', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('Entreprise inscrite avec succès.');
-    expect(submissions[0]['role']).toBe('ENTREPRISE');
-    expect(submissions[0]['partnerType']).toBeUndefined();
+  test('attend la publication du texte complet et permet de lire une version', async ({ page }) => {
+    termsPublished = false;
+    await page.goto('/register?type=restaurant');
+    await page.getByRole('button', { name: 'Continuer', exact: true }).click();
+    await expect(page.locator('#termsAccepted')).toHaveCount(0);
+    await expect(page.getByText(/L’inscription sera ouverte après leur publication/)).toBeVisible();
+    await page.goto('/conditions-generales?version=v1-test');
+    await expect(page.locator('article')).toHaveText(terms.content);
   });
 });

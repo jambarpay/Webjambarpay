@@ -1,3 +1,4 @@
+import { ApiHttpError } from '../../../core/http/models/api-http.error';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
@@ -16,7 +17,7 @@ describe('Public partner registration', () => {
       imports: [RegisterComponent],
       providers: [provideRouter([]),
         { provide: ActivatedRoute, useValue: route },
-        { provide: BackendApiClient, useValue: { post } },
+        { provide: BackendApiClient, useValue: { post, get: () => of({ version: 'v1', content: 'Conditions de test uniquement.', publishedAt: '2026-12-28T00:00:00Z' }) } },
       ],
     });
     TestBed.overrideComponent(RegisterComponent, { set: { template: '', imports: [] } });
@@ -28,7 +29,9 @@ describe('Public partner registration', () => {
       companyName: 'Partenaire Test', email: 'awa@example.org', phone: '+221 77 000 11 22',
       hrManager: 'Awa Ndiaye', location: 'Grand Yoff', city: 'Dakar',
       password: 'ExamplePassword123', confirmPassword: 'ExamplePassword123',
+      district: 'Grand Yoff', payoutOperator: 'WAVE', payoutPhoneNumber: '770001122', termsAccepted: true, phoneOtp: '123456',
     });
+    result.codeSentTo.set('770001122');
     return result;
   }
 
@@ -94,7 +97,7 @@ describe('Public partner registration', () => {
   });
 
   it('keeps entered information and permits retry after a server error', async () => {
-    post.and.returnValue(throwError(() => new Error('Inscription indisponible.')));
+    post.and.returnValue(throwError(() => new ApiHttpError('Inscription indisponible.', 409, 'CONFLICT', null, {})));
     const form = component();
     form.form.partnerType = 'SHOP';
     form.continueToDetails();
@@ -104,6 +107,7 @@ describe('Public partner registration', () => {
     expect(form.successMessage()).toBe('');
     expect(form.form.partnerType).toBe('SHOP');
     post.and.returnValue(of({ data: { id: 'created' } }));
+    form.form.termsAccepted = true;
     await form.onSubmit();
     expect(post).toHaveBeenCalledTimes(2);
     expect(form.successMessage()).toContain('compte partenaire');
@@ -117,4 +121,44 @@ describe('Public partner registration', () => {
     expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({ role: 'ENTREPRISE' }));
     expect(post.calls.mostRecent().args[1].partnerType).toBeUndefined();
   });
+  it('requires unchecked consent, a verified phone code and valid payout details', async () => {
+    const form = component();
+    form.continueToDetails();
+    form.form.termsAccepted = false;
+    await form.onSubmit();
+    expect(post).not.toHaveBeenCalled();
+    form.form.termsAccepted = true;
+    form.form.payoutPhoneNumber = '';
+    await form.onSubmit();
+    expect(post).not.toHaveBeenCalled();
+    form.form.payoutPhoneNumber = '770001122';
+    form.form.phone = '770009999';
+    await form.onSubmit();
+    expect(post).not.toHaveBeenCalled();
+    form.form.phone = '770001122';
+    form.terms.set(null);
+    await form.onSubmit();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('sends a phone code through the configured channel without creating an account', async () => {
+    post.and.returnValue(of({ data: { channel: 'SMS' } }));
+    const form = component();
+    await form.sendPhoneCode();
+    expect(post).toHaveBeenCalledOnceWith('auth/register/organization/send-code', { phoneNumber: '770001122' });
+    expect(form.codeMessage()).toContain('SMS');
+    expect(form.form.phoneOtp).toBe('');
+  });
+
+  it('keeps NINEA optional but rejects malformed nonempty NINEA', async () => {
+    const form = component(); form.continueToDetails();
+    form.form.ninea = 'bad'; await form.onSubmit();
+    expect(post).not.toHaveBeenCalled();
+    form.form.ninea = ''; await form.onSubmit();
+    expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({
+      payoutOperator: 'WAVE', payoutPhoneNumber: '770001122', termsAccepted: true, termsVersion: 'v1', phoneOtp: '123456',
+    }));
+    expect(post.calls.mostRecent().args[1].registrationNumber).toBeUndefined();
+  });
+
 });

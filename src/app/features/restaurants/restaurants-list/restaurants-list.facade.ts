@@ -6,12 +6,12 @@ import { userErrorMessage } from '../../../core/http/models/user-error-message';
 import { RESTAURANTS_REPOSITORY, RestaurantsRepository } from '../application/restaurants.repository';
 import { Restaurant } from '../domain/restaurant.model';
 
-export type RestaurantStatusFilter = 'Tous' | 'Actif' | 'Inactif' | 'En attente';
+export type RestaurantStatusFilter = 'Tous' | Restaurant['status'];
 export type RestaurantFeedbackState = { type: 'success' | 'error'; message: string } | null;
 
 const DEFAULT_PAGE_SIZE = 6;
 const PAGE_SIZE_OPTIONS = [6, 12, 18];
-const FILTER_OPTIONS: RestaurantStatusFilter[] = ['Tous', 'Actif', 'Inactif', 'En attente'];
+const FILTER_OPTIONS: RestaurantStatusFilter[] = ['Tous', 'En attente', 'Actif', 'Suspendu', 'Fermé'];
 
 @Injectable()
 export class RestaurantsListFacade {
@@ -27,6 +27,9 @@ export class RestaurantsListFacade {
     { header: 'Transactions', value: restaurant => restaurant.totalTransactions },
     { header: 'Volume total', value: restaurant => restaurant.totalVolume },
     { header: 'Date inscription', value: restaurant => restaurant.registrationDate },
+    { header: 'Date activation', value: restaurant => restaurant.activationDate ?? '' },
+    { header: 'Fin gratuité', value: restaurant => restaurant.freeTrialEndsAt ?? '' },
+    { header: 'Code commerciale', value: restaurant => restaurant.salesRepCode ?? '' },
     { header: 'Statut', value: restaurant => restaurant.status },
   ];
 
@@ -46,7 +49,7 @@ export class RestaurantsListFacade {
     const status = this.statusFilter();
 
     return this.allRestaurants().filter(restaurant => {
-      if (query && !restaurant.name.toLowerCase().includes(query)) {
+      if (query && ![restaurant.name, restaurant.salesRepCode ?? ''].some(value => value.toLowerCase().includes(query))) {
         return false;
       }
 
@@ -114,7 +117,7 @@ export class RestaurantsListFacade {
   }
 
   exportExcel(): void {
-    this.dataTransfer.exportCsv('restaurants-jambaarpay', this.filteredRestaurants(), this.exportColumns);
+    this.dataTransfer.exportXlsx('restaurants-jambaarpay', this.filteredRestaurants(), this.exportColumns);
     this.setFeedback('success', 'Export Excel prepare pour la liste des restaurants.');
   }
 
@@ -139,6 +142,12 @@ export class RestaurantsListFacade {
     const updatedRestaurant = await firstValueFrom(this.restaurantsRepository.activate(restaurant.id));
     this.replaceRestaurant(updatedRestaurant);
     this.setFeedback('success', 'Restaurant activé avec succès. Le QR peut maintenant être généré.');
+  }
+
+  async closeRestaurant(restaurant: Restaurant): Promise<void> {
+    const updated = await firstValueFrom(this.restaurantsRepository.close(restaurant.id));
+    this.replaceRestaurant(updated);
+    this.setFeedback('success', 'Restaurant fermé. Son historique est conservé.');
   }
 
   async deleteRestaurant(restaurant: Restaurant): Promise<void> {

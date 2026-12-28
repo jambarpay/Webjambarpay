@@ -41,6 +41,7 @@ export class RestaurantAddComponent {
     phoneNumber: '+221 ',
     city: 'Dakar',
     location: '',
+    district: '', ninea: '', payoutOperator: 'WAVE' as 'WAVE' | 'ORANGE_MONEY', payoutPhoneNumber: '', salesRepCode: '',
   };
 
   onCancel(): void {
@@ -82,7 +83,10 @@ export class RestaurantAddComponent {
       && !this.ownerEmailError
       && !this.phoneNumberError
       && !this.cityError
-      && !this.locationError;
+      && !this.locationError && !!this.form.district.trim()
+      && isValidSenegalPhone(this.form.payoutPhoneNumber)
+      && (!this.form.ninea.trim() || /^[A-Za-z0-9-]{6,20}$/.test(this.form.ninea.trim()))
+      && (!this.form.salesRepCode.trim() || /^[A-Za-z0-9_-]{1,40}$/.test(this.form.salesRepCode.trim()));
   }
 
   get nameError(): string {
@@ -135,12 +139,14 @@ export class RestaurantAddComponent {
       totalVolume: 0,
       registrationDate: new Date().toISOString().slice(0, 10),
       status: this.backendMode ? 'En attente' : 'Actif',
-      // Le service restaurant exige encore une référence interne ; elle est générée
-      // automatiquement puisque le NINEA n'est plus demandé dans l'interface.
-      registrationNumber: `AUTO-${Date.now()}`,
+      registrationNumber: this.form.ninea.trim() || undefined,
+      managerName: this.form.ownerName.trim(),
+      payoutOperator: this.form.payoutOperator,
+      payoutPhoneNumber: this.form.payoutPhoneNumber,
+      salesRepCode: this.form.salesRepCode.trim() || undefined,
       country: 'Sénégal',
       city,
-      district: location,
+      district: this.form.district.trim(),
       street: location,
       paymentEligibilityStatus: this.backendMode ? 'NOT_ELIGIBLE' : undefined,
       ownerFirstName,

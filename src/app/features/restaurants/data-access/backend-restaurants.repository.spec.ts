@@ -173,7 +173,7 @@ describe('BackendRestaurantsRepository', () => {
       { id: 'market-1', name: 'Marché', partnerType: 'MARKET', status: 'ACTIVE' },
     ]);
     expect(result.map(partner => partner.partnerType)).toEqual(['SHOP', 'MARKET']);
-    expect(result[0].status).toBe('Inactif');
+    expect(result[0].status).toBe('Suspendu');
   });
 
   it('sends a changed category with an update without changing owner or payment rules', () => {

@@ -63,8 +63,16 @@
       </div>
     </div>
 
+    <div class="form-row two-col">
+      <div class="field"><label class="field-label" for="admin-district">Quartier *</label><input class="field-input" pInputText id="admin-district" name="district" [(ngModel)]="form.district" required maxlength="100" /></div>
+      <div class="field"><label class="field-label" for="admin-ninea">NINEA (facultatif)</label><input class="field-input" pInputText id="admin-ninea" name="ninea" [(ngModel)]="form.ninea" maxlength="20" /></div>
+      <div class="field"><label class="field-label" for="admin-payout-operator">Opérateur de réception *</label><select class="field-input" id="admin-payout-operator" name="payoutOperator" [(ngModel)]="form.payoutOperator"><option value="WAVE">Wave</option><option value="ORANGE_MONEY">Orange Money</option></select></div>
+      <div class="field"><label class="field-label" for="admin-payout-phone">Numéro de réception *</label><input class="field-input" pInputText id="admin-payout-phone" name="payoutPhoneNumber" type="tel" [(ngModel)]="form.payoutPhoneNumber" required /></div>
+      <div class="field"><label class="field-label" for="admin-sales-code">Code commerciale (facultatif)</label><input class="field-input" pInputText id="admin-sales-code" name="salesRepCode" [(ngModel)]="form.salesRepCode" maxlength="40" /></div>
+    </div>
+    @if (submitted() && !isFormValid()) { <p class="field-error">Vérifiez les champs obligatoires, le numéro de réception, le NINEA et le code commerciale.</p> }
     <p class="info-text">
-      Un mot de passe temporaire sécurisé sera généré automatiquement pour le propriétaire. Le partenaire sera créé avec le statut « Actif ».
+      Un mot de passe temporaire sécurisé sera généré automatiquement pour le propriétaire. Le partenaire sera créé « En attente ». Le propriétaire devra accepter les conditions depuis son espace avant votre activation. Les 6 mois de gratuité commencent à la première activation.
     </p>
 
     <app-feedback-message [state]="feedback()" />

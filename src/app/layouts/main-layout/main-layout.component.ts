@@ -1,3 +1,4 @@
+import { RestaurantTermsNoticeComponent } from '../../features/restaurants/terms/restaurant-terms-notice.component';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, signal, inject } from '@angular/core';
 import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
@@ -10,7 +11,7 @@ import { PageRouteData } from '../../core/routing/page-route-data';
 
 @Component({
     selector: 'app-main-layout',
-    imports: [RouterOutlet, SidebarComponent, TopbarComponent],
+    imports: [RouterOutlet, SidebarComponent, TopbarComponent, RestaurantTermsNoticeComponent],
     templateUrl: './main-layout.component.html',
     styleUrls: ['./main-layout.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush

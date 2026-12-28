@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 
-type StatusType = 'Validé' | 'En cours' | 'En attente' | 'Échoué' | 'Actif' | 'Inactif' | 'Suspendu';
+type StatusType = 'Validé' | 'En cours' | 'En attente' | 'Échoué' | 'Actif' | 'Inactif' | 'Suspendu' | 'Fermé';
 
 @Component({
     selector: 'app-status-badge',
@@ -22,6 +22,7 @@ export class StatusBadgeComponent {
       'Actif':      'badge-active',
       'Inactif':    'badge-inactive',
       'Suspendu':   'badge-inactive',
+      'Fermé':      'badge-inactive',
     };
     return map[this.status()] ?? 'badge-inactive';
   });

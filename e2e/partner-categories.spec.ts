@@ -60,6 +60,8 @@ test.describe('Catégories de partenaires dans l’admin', () => {
     await page.locator('#restaurant-phone-number').fill('770001122');
     await page.locator('#owner-name').fill('Awa Ndiaye');
     await page.locator('#restaurant-location').fill('Grand Yoff');
+    await page.locator('#admin-district').fill('Grand Yoff');
+    await page.locator('#admin-payout-phone').fill('770001122');
     await page.getByRole('button', { name: 'Inscrire le partenaire', exact: true }).click();
     await expect(page).toHaveURL(/\/restaurants$/);
     await expect(page.locator('td[data-label="Catégorie"]')).toHaveText(['Boutique']);
@@ -78,7 +80,7 @@ test.describe('Catégories de partenaires dans l’admin', () => {
     await dialog.getByRole('button', { name: 'Enregistrer', exact: true }).click();
     await expect(dialog).not.toBeVisible();
     await expect(page.locator('td[data-label="Catégorie"]')).toHaveText(['Supermarché']);
-    await expect(page.locator('td[data-label="Statut"]')).toContainText('Inactif');
+    await expect(page.locator('td[data-label="Statut"]')).toContainText('Suspendu');
     expect(submittedType).toBe('SUPERMARKET');
     await page.reload();
     await expect(page.locator('td[data-label="Catégorie"]')).toHaveText(['Supermarché']);

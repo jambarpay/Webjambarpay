@@ -1,3 +1,5 @@
+import { ApiHttpError } from '../../../core/http/models/api-http.error';
+import { RestaurantTermsVersion } from '../../restaurants/domain/restaurant-terms.model';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -30,6 +32,12 @@ interface RegisterForm {
   city: string;
   password: string;
   confirmPassword: string;
+  district: string;
+  payoutOperator: 'WAVE' | 'ORANGE_MONEY';
+  payoutPhoneNumber: string;
+  salesRepCode: string;
+  termsAccepted: boolean;
+  phoneOtp: string;
 }
 
 @Component({
@@ -53,6 +61,12 @@ export class RegisterComponent {
   errorMessage = signal('');
   readonly registrationStep = signal<1 | 2>(1);
   readonly submitting = signal(false);
+  readonly terms = signal<RestaurantTermsVersion | null>(null);
+  readonly termsLoading = signal(false);
+  readonly termsError = signal('');
+  readonly sendingCode = signal(false);
+  readonly codeSentTo = signal('');
+  readonly codeMessage = signal('');
 
   form: RegisterForm = {
     partnerType: 'RESTAURANT',
@@ -67,6 +81,8 @@ export class RegisterComponent {
     city: '',
     password: '',
     confirmPassword: '',
+    district: '', payoutOperator: 'WAVE', payoutPhoneNumber: '', salesRepCode: '',
+    termsAccepted: false, phoneOtp: '',
   };
 
   readonly passwordMinLength = 8;
@@ -74,6 +90,7 @@ export class RegisterComponent {
   constructor() {
     if (this.route.snapshot.queryParamMap.get('type') === 'restaurant') {
       this.accountType.set('restaurant');
+      this.loadTerms();
     }
   }
 
@@ -87,7 +104,9 @@ export class RegisterComponent {
       && !this.locationError
       && !this.cityError
       && !this.passwordError
-      && !this.confirmPasswordError;
+      && !this.confirmPasswordError
+      && (this.accountType() !== 'restaurant' || (!this.districtError && !this.payoutPhoneError
+        && !this.nineaError && !this.salesRepCodeError && !this.termsAcceptanceError && !this.phoneOtpError));
   }
 
   togglePassword(): void {
@@ -147,7 +166,16 @@ export class RegisterComponent {
         password: this.form.password,
         role,
         organizationName: this.form.companyName.trim(),
-        ...(this.accountType() === 'restaurant' ? { partnerType: this.form.partnerType } : {}),
+        ...(this.accountType() === 'restaurant' ? {
+          partnerType: this.form.partnerType,
+          district: this.form.district.trim(),
+          payoutOperator: this.form.payoutOperator,
+          payoutPhoneNumber: this.normalizePhone(this.form.payoutPhoneNumber),
+          salesRepCode: this.form.salesRepCode.trim() || undefined,
+          termsAccepted: this.form.termsAccepted,
+          termsVersion: this.terms()?.version,
+          phoneOtp: this.form.phoneOtp.trim(),
+        } : {}),
         sector: this.form.sector.trim() || undefined,
         employeeCount: this.form.employeeCount ? Number(this.form.employeeCount) : undefined,
         registrationNumber: this.form.ninea.trim() || undefined,
@@ -156,13 +184,56 @@ export class RegisterComponent {
       }));
 
       this.successMessage.set(this.accountType() === 'restaurant'
-        ? 'Votre compte partenaire a été créé. Vous pouvez maintenant vous connecter.'
+        ? 'Votre compte partenaire est en attente de validation par l’administrateur. Vos 6 mois de gratuité commenceront à son activation.'
         : 'Entreprise inscrite avec succès. Vous pouvez maintenant vous connecter.');
     } catch (error) {
       this.errorMessage.set(this.getRegistrationErrorMessage(error));
+      if (error instanceof ApiHttpError && error.status === 409 && this.accountType() === 'restaurant') this.loadTerms();
     } finally {
       this.submitting.set(false);
     }
+  }
+
+  loadTerms(): void {
+    this.termsLoading.set(true);
+    this.termsError.set('');
+    this.form.termsAccepted = false;
+    this.api.get<RestaurantTermsVersion | null>('restaurants/terms/current').subscribe({
+      next: terms => { this.terms.set(terms); this.termsLoading.set(false); },
+      error: () => { this.terms.set(null); this.termsLoading.set(false); this.termsError.set('Impossible de charger les conditions. Réessayez.'); },
+    });
+  }
+
+  async sendPhoneCode(): Promise<void> {
+    if (this.phoneError || this.sendingCode() || this.submitting() || this.successMessage()) return;
+    this.sendingCode.set(true);
+    this.codeMessage.set('');
+    this.errorMessage.set('');
+    const phone = this.normalizePhone(this.form.phone);
+    try {
+      const response = await firstValueFrom(this.api.post<{ data: { channel: string } }>(
+        'auth/register/organization/send-code', { phoneNumber: phone }));
+      this.codeSentTo.set(phone);
+      this.form.phoneOtp = '';
+      this.codeMessage.set(`Code envoyé par ${response.data.channel === 'WHATSAPP' ? 'WhatsApp' : 'SMS'}. Valable 10 minutes.`);
+    } catch (error) { this.errorMessage.set(userErrorMessage(error, 'Envoi du code impossible.')); }
+    finally { this.sendingCode.set(false); }
+  }
+
+  private normalizePhone(phone: string): string { return phone.replace(/\D/g, '').replace(/^221/, ''); }
+  get districtError(): string { return this.form.district.trim() ? '' : 'Le quartier est requis.'; }
+  get payoutPhoneError(): string {
+    if (!['WAVE', 'ORANGE_MONEY'].includes(this.form.payoutOperator)) return 'Choisissez un opérateur de réception.';
+    return isValidSenegalPhone(this.form.payoutPhoneNumber) ? '' : 'Saisissez un numéro de réception sénégalais valide.';
+  }
+  get salesRepCodeError(): string { return !this.form.salesRepCode.trim() || /^[A-Za-z0-9_-]{1,40}$/.test(this.form.salesRepCode.trim()) ? '' : 'Code commerciale invalide (40 caractères maximum).'; }
+  get termsAcceptanceError(): string {
+    if (!this.terms()) return 'Les conditions générales doivent être publiées avant l’inscription.';
+    return this.form.termsAccepted ? '' : 'Veuillez accepter les conditions générales.';
+  }
+  get phoneOtpError(): string {
+    if (this.codeSentTo() !== this.normalizePhone(this.form.phone)) return 'Demandez un code pour ce numéro de téléphone.';
+    return /^\d{6}$/.test(this.form.phoneOtp.trim()) ? '' : 'Saisissez le code de validation à 6 chiffres.';
   }
 
   private getRegistrationErrorMessage(error: unknown): string {
@@ -217,7 +288,7 @@ export class RegisterComponent {
   }
 
   get hrManagerError(): string {
-    const label = this.accountType() === 'restaurant' ? 'propriétaire' : 'responsable RH';
+    const label = this.accountType() === 'restaurant' ? 'gérant' : 'responsable RH';
     if (!hasValue(this.form.hrManager)) return `Le nom du ${label} est requis.`;
     if (!hasMinLength(this.form.hrManager, 3)) return `Le nom du ${label} doit contenir au moins 3 caractères.`;
     return '';
@@ -235,7 +306,7 @@ export class RegisterComponent {
   }
 
   get nineaError(): string {
-    if (!hasValue(this.form.ninea)) return 'Le NINEA ou RCCM est requis.';
+    if (!hasValue(this.form.ninea)) return this.accountType() === 'restaurant' ? '' : 'Le NINEA ou RCCM est requis.';
     if (!isValidNinea(this.form.ninea)) return 'Le NINEA ou RCCM doit contenir entre 6 et 20 caracteres valides.';
     return '';
   }

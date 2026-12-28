@@ -26,7 +26,13 @@ export interface Restaurant {
   totalTransactions: number;
   totalVolume: number;
   registrationDate: string;
-  status: 'Actif' | 'Inactif' | 'En attente';
+  status: 'Actif' | 'Inactif' | 'En attente' | 'Suspendu' | 'Fermé';
+  activationDate?: string;
+  freeTrialEndsAt?: string;
+  salesRepCode?: string;
+  managerName?: string;
+  payoutOperator?: 'WAVE' | 'ORANGE_MONEY';
+  payoutPhoneNumber?: string;
   registrationNumber?: string;
   ownerId?: string;
   country?: string;
