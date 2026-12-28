@@ -77,6 +77,7 @@ test.describe('Inscription partenaire', () => {
     termsPublished = false;
     await page.goto('/register?type=restaurant');
     await page.getByRole('button', { name: 'Continuer', exact: true }).click();
+    await expect(page.locator('#termsAccepted')).toBeVisible();
     await expect(page.getByText('Les conditions d’utilisation seront disponibles prochainement.')).toBeVisible();
     await page.goto('/conditions-generales?version=v1-test');
     await expect(page.locator('article')).toHaveText(terms.content);
