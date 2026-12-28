@@ -284,9 +284,10 @@
                 }
               </span>
             </label>
-            @if (!terms()) {
-              <p role="status">{{ termsLoading() ? 'Chargement des conditions…' : (termsError() || 'Les conditions d’utilisation seront disponibles prochainement.') }}</p>
-              @if (termsError()) { <button type="button" (click)="loadTerms()">Réessayer</button> }
+            @if (termsLoading()) { <p role="status">Chargement des conditions…</p> }
+            @if (termsError()) {
+              <p role="status">{{ termsError() }}</p>
+              <button type="button" (click)="loadTerms()">Réessayer</button>
             }
             @if (submitted() && termsAcceptanceError) { <small class="field-error">{{ termsAcceptanceError }}</small> }
           </div>
