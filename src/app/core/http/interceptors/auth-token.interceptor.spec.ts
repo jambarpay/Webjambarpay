@@ -48,6 +48,16 @@ describe('authTokenInterceptor', () => {
       .toBeFalse();
   });
 
+  it('does not attach an account token to public restaurant terms', () => {
+    httpClient.get('/api/v1/restaurants/terms/current').subscribe();
+    expect(http.expectOne('/api/v1/restaurants/terms/current').request.headers.has('Authorization'))
+      .toBeFalse();
+
+    httpClient.get('/api/v1/restaurants/terms/versions/2026-v1').subscribe();
+    expect(http.expectOne('/api/v1/restaurants/terms/versions/2026-v1').request.headers.has('Authorization'))
+      .toBeFalse();
+  });
+
   it('attaches the bearer token to logout', () => {
     httpClient.post('/api/v1/auth/logout', {}).subscribe();
 

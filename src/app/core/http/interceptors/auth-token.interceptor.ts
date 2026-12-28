@@ -6,9 +6,11 @@ import { BACKEND_API_URL, isBackendRequest } from '../backend-api.config';
 export const authTokenInterceptor: HttpInterceptorFn = (request, next) => {
   const backendApiUrl = inject(BACKEND_API_URL);
   const tokenStore = inject(AuthTokenStore);
+  const isPublicTermsRequest = /\/restaurants\/terms\/(?:current|versions\/[^/?]+)(?:[?#]|$)/.test(request.url);
 
   if (!isBackendRequest(request.url, backendApiUrl)
     || request.url.includes('/auth/login')
+    || isPublicTermsRequest
     || request.headers.has('Authorization')) {
     return next(request);
   }
