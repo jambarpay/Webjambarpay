@@ -29,7 +29,7 @@ describe('Public partner registration', () => {
       companyName: 'Partenaire Test', email: 'awa@example.org', phone: '+221 77 000 11 22',
       hrManager: 'Awa Ndiaye', location: 'Grand Yoff', city: 'Dakar',
       password: 'ExamplePassword123', confirmPassword: 'ExamplePassword123',
-      district: 'Grand Yoff', payoutOperator: 'WAVE', payoutPhoneNumber: '770001122', termsAccepted: true, phoneOtp: '123456',
+      district: 'Grand Yoff', termsAccepted: true, phoneOtp: '123456',
     });
     result.codeSentTo.set('770001122');
     return result;
@@ -121,17 +121,13 @@ describe('Public partner registration', () => {
     expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({ role: 'ENTREPRISE' }));
     expect(post.calls.mostRecent().args[1].partnerType).toBeUndefined();
   });
-  it('requires unchecked consent, a verified phone code and valid payout details', async () => {
+  it('requires unchecked consent and a verified phone code', async () => {
     const form = component();
     form.continueToDetails();
     form.form.termsAccepted = false;
     await form.onSubmit();
     expect(post).not.toHaveBeenCalled();
     form.form.termsAccepted = true;
-    form.form.payoutPhoneNumber = '';
-    await form.onSubmit();
-    expect(post).not.toHaveBeenCalled();
-    form.form.payoutPhoneNumber = '770001122';
     form.form.phone = '770009999';
     await form.onSubmit();
     expect(post).not.toHaveBeenCalled();
@@ -154,7 +150,7 @@ describe('Public partner registration', () => {
     const form = component(); form.continueToDetails();
     await form.onSubmit();
     expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({
-      payoutOperator: 'WAVE', payoutPhoneNumber: '770001122', termsAccepted: true, termsVersion: 'v1', phoneOtp: '123456',
+      termsAccepted: true, termsVersion: 'v1', phoneOtp: '123456',
     }));
     expect(post.calls.mostRecent().args[1].salesRepCode).toBeUndefined();
     expect(post.calls.mostRecent().args[1].registrationNumber).toBeUndefined();

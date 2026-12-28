@@ -33,8 +33,6 @@ test.describe('Inscription partenaire et consentement', () => {
     await page.locator('#password').fill('ExamplePassword123');
     await page.locator('#confirmPassword').fill('ExamplePassword123');
     await page.locator('#district').fill('Grand Yoff');
-    await page.locator('#payoutOperator').selectOption('ORANGE_MONEY');
-    await page.locator('#payoutPhoneNumber').fill('78 000 11 22');
   }
   async function code(page: Page) {
     await page.getByRole('button', { name: 'Recevoir mon code', exact: true }).click();
@@ -48,7 +46,7 @@ test.describe('Inscription partenaire et consentement', () => {
     await page.getByRole('button', { name: 'Continuer', exact: true }).click();
     await expect(page.locator('#termsAccepted')).not.toBeChecked();
     await expect(page.getByRole('link', { name: 'conditions générales', exact: true })).toHaveAttribute('href', /conditions-generales\?version=v1-test/);
-    await expect(page.locator('#payoutOperator')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Réception des paiements' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).scrollIntoViewIfNeeded();
     await expect(page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true })).toBeInViewport();
     expect(submissions).toHaveLength(0); expect(codeRequests).toBe(0);
@@ -65,7 +63,7 @@ test.describe('Inscription partenaire et consentement', () => {
       await expect(page.locator('.success-alert')).toContainText('en attente de validation');
       expect(submissions).toHaveLength(1);
       expect(submissions[0]).toMatchObject({ role: 'RESTAURANT', partnerType: category.code, district: 'Grand Yoff',
-        payoutOperator: 'ORANGE_MONEY', payoutPhoneNumber: '780001122', termsAccepted: true, termsVersion: terms.version, phoneOtp: '123456' });
+        termsAccepted: true, termsVersion: terms.version, phoneOtp: '123456' });
       expect(submissions[0]['registrationNumber']).toBeUndefined();
       await expect(page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true })).toBeDisabled();
     });

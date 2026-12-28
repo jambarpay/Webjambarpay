@@ -31,8 +31,6 @@ interface RegisterForm {
   password: string;
   confirmPassword: string;
   district: string;
-  payoutOperator: 'WAVE' | 'ORANGE_MONEY';
-  payoutPhoneNumber: string;
   termsAccepted: boolean;
   phoneOtp: string;
 }
@@ -77,7 +75,7 @@ export class RegisterComponent {
     city: '',
     password: '',
     confirmPassword: '',
-    district: '', payoutOperator: 'WAVE', payoutPhoneNumber: '',
+    district: '',
     termsAccepted: false, phoneOtp: '',
   };
 
@@ -101,7 +99,7 @@ export class RegisterComponent {
       && !this.cityError
       && !this.passwordError
       && !this.confirmPasswordError
-      && (this.accountType() !== 'restaurant' || (!this.districtError && !this.payoutPhoneError
+      && (this.accountType() !== 'restaurant' || (!this.districtError
         && !this.termsAcceptanceError && !this.phoneOtpError));
   }
 
@@ -165,8 +163,6 @@ export class RegisterComponent {
         ...(this.accountType() === 'restaurant' ? {
           partnerType: this.form.partnerType,
           district: this.form.district.trim(),
-          payoutOperator: this.form.payoutOperator,
-          payoutPhoneNumber: this.normalizePhone(this.form.payoutPhoneNumber),
           termsAccepted: this.form.termsAccepted,
           termsVersion: this.terms()?.version,
           phoneOtp: this.form.phoneOtp.trim(),
@@ -216,10 +212,6 @@ export class RegisterComponent {
 
   private normalizePhone(phone: string): string { return phone.replace(/\D/g, '').replace(/^221/, ''); }
   get districtError(): string { return this.form.district.trim() ? '' : 'Le quartier est requis.'; }
-  get payoutPhoneError(): string {
-    if (!['WAVE', 'ORANGE_MONEY'].includes(this.form.payoutOperator)) return 'Choisissez un opérateur de réception.';
-    return isValidSenegalPhone(this.form.payoutPhoneNumber) ? '' : 'Saisissez un numéro de réception sénégalais valide.';
-  }
   get termsAcceptanceError(): string {
     if (!this.terms()) return 'Les conditions générales doivent être publiées avant l’inscription.';
     return this.form.termsAccepted ? '' : 'Veuillez accepter les conditions générales.';

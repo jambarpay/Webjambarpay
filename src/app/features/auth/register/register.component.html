@@ -271,22 +271,6 @@
         </div>
 
         @if (accountType() === 'restaurant') {
-          <div class="form-section">
-            <h2>Réception des paiements</h2>
-            <div class="register-fields-grid">
-              <div class="field">
-                <label for="payoutOperator">Opérateur *</label>
-                <select id="payoutOperator" name="payoutOperator" [(ngModel)]="form.payoutOperator">
-                  <option value="WAVE">Wave</option><option value="ORANGE_MONEY">Orange Money</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="payoutPhoneNumber">Numéro de réception *</label>
-                <input pInputText id="payoutPhoneNumber" name="payoutPhoneNumber" type="tel" [(ngModel)]="form.payoutPhoneNumber" placeholder="77 123 45 67" />
-                @if (submitted() && payoutPhoneError) { <small class="field-error">{{ payoutPhoneError }}</small> }
-              </div>
-            </div>
-          </div>
           <div class="form-section consent-section">
             <h2>Conditions et validation</h2>
             @if (terms(); as currentTerms) {
