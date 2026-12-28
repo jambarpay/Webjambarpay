@@ -95,7 +95,7 @@ test.describe('Suppression intégrée d’un restaurant par l’admin', () => {
     rejectDeletion = true;
     const dialog = await openConfirmation(page);
     await dialog.getByRole('button', { name: 'Supprimer le restaurant', exact: true }).click();
-    await expect(page.getByText('Suppression refusée.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Vous ne disposez pas des autorisations nécessaires.', { exact: true })).toBeVisible();
     await expect(page.locator('td[data-label="Restaurant"]')).toHaveCount(2);
     expect(deletes).toBe(1);
   });

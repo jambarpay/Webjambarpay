@@ -145,7 +145,7 @@ test.describe('Chargement des salariés par une demande PayDunya', () => {
     createError = 'Le service de paiement est indisponible.';
     await reviewCharge(page);
     await page.getByRole('button', { name: 'Payer avec PayDunya' }).click();
-    await expect(page.getByRole('alert')).toHaveText(createError);
+    await expect(page.getByRole('alert')).toHaveText('Le service rencontre une erreur temporaire. Réessayez dans quelques instants.');
     createError = null;
     await page.getByRole('button', { name: 'Payer avec PayDunya' }).click();
     await expect(page.getByRole('link', { name: 'Confirmer le paiement de test' })).toBeVisible();
@@ -159,7 +159,7 @@ test.describe('Chargement des salariés par une demande PayDunya', () => {
     await reviewCharge(page);
     await page.getByRole('button', { name: 'Payer avec PayDunya' }).click();
     await page.getByRole('link', { name: 'Confirmer le paiement de test' }).click();
-    await expect(page.getByRole('alert')).toHaveText('La vérification est temporairement indisponible.');
+    await expect(page.getByRole('alert')).toHaveText('Le service rencontre une erreur temporaire. Réessayez dans quelques instants.');
     await expect(page.getByRole('button', { name: 'Payer avec PayDunya' })).toHaveCount(0);
     completionError = false;
     await page.getByRole('button', { name: 'Vérifier le paiement', exact: true }).click();
