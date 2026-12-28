@@ -272,10 +272,11 @@
 
         @if (accountType() === 'restaurant') {
           <div class="terms-consent">
+            <h2>Conditions d’utilisation</h2>
             @if (terms(); as currentTerms) {
               <label class="consent-label" for="termsAccepted">
                 <input id="termsAccepted" name="termsAccepted" type="checkbox" [(ngModel)]="form.termsAccepted" />
-                <span>J’accepte les <a routerLink="/conditions-generales" [queryParams]="{version: currentTerms.version}" target="_blank" rel="noopener">conditions d’utilisation</a> (version {{ currentTerms.version }}).</span>
+                <span>J’accepte les <a routerLink="/conditions-generales" [queryParams]="{version: currentTerms.version}" target="_blank" rel="noopener">conditions d’utilisation de Jambaar Pay</a> (version {{ currentTerms.version }}).</span>
               </label>
             } @else {
               <p role="status">{{ termsLoading() ? 'Chargement des conditions…' : (termsError() || 'Les conditions d’utilisation seront disponibles prochainement.') }}</p>

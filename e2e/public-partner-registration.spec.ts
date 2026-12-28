@@ -37,7 +37,8 @@ test.describe('Inscription partenaire', () => {
     await page.getByRole('button', { name: 'Continuer', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Réception des paiements' })).toHaveCount(0);
     await expect(page.locator('#termsAccepted')).not.toBeChecked();
-    await expect(page.getByRole('link', { name: 'conditions d’utilisation', exact: true }))
+    await expect(page.getByRole('heading', { name: 'Conditions d’utilisation' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'conditions d’utilisation de Jambaar Pay', exact: true }))
       .toHaveAttribute('href', /conditions-generales\?version=v1-test/);
     await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).scrollIntoViewIfNeeded();
     await expect(page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true })).toBeInViewport();
