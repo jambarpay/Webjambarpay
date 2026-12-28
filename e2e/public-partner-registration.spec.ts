@@ -35,7 +35,6 @@ test.describe('Inscription partenaire et consentement', () => {
     await page.locator('#district').fill('Grand Yoff');
     await page.locator('#payoutOperator').selectOption('ORANGE_MONEY');
     await page.locator('#payoutPhoneNumber').fill('78 000 11 22');
-    await page.locator('#salesRepCode').fill('COM-01');
   }
   async function code(page: Page) {
     await page.getByRole('button', { name: 'Recevoir mon code', exact: true }).click();
@@ -66,7 +65,7 @@ test.describe('Inscription partenaire et consentement', () => {
       await expect(page.locator('.success-alert')).toContainText('en attente de validation');
       expect(submissions).toHaveLength(1);
       expect(submissions[0]).toMatchObject({ role: 'RESTAURANT', partnerType: category.code, district: 'Grand Yoff',
-        payoutOperator: 'ORANGE_MONEY', payoutPhoneNumber: '780001122', salesRepCode: 'COM-01', termsAccepted: true, termsVersion: terms.version, phoneOtp: '123456' });
+        payoutOperator: 'ORANGE_MONEY', payoutPhoneNumber: '780001122', termsAccepted: true, termsVersion: terms.version, phoneOtp: '123456' });
       expect(submissions[0]['registrationNumber']).toBeUndefined();
       await expect(page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true })).toBeDisabled();
     });

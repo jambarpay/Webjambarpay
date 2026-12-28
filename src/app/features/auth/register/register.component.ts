@@ -15,7 +15,6 @@ import {
   isPositiveInteger,
   isStrongPassword,
   isValidEmail,
-  isValidNinea,
   isValidSenegalPhone,
 } from '../../../core/utils/form-validation';
 
@@ -27,7 +26,6 @@ interface RegisterForm {
   hrManager: string;
   sector: string;
   employeeCount: string;
-  ninea: string;
   location: string;
   city: string;
   password: string;
@@ -35,7 +33,6 @@ interface RegisterForm {
   district: string;
   payoutOperator: 'WAVE' | 'ORANGE_MONEY';
   payoutPhoneNumber: string;
-  salesRepCode: string;
   termsAccepted: boolean;
   phoneOtp: string;
 }
@@ -76,12 +73,11 @@ export class RegisterComponent {
     hrManager: '',
     sector: '',
     employeeCount: '',
-    ninea: '',
     location: '',
     city: '',
     password: '',
     confirmPassword: '',
-    district: '', payoutOperator: 'WAVE', payoutPhoneNumber: '', salesRepCode: '',
+    district: '', payoutOperator: 'WAVE', payoutPhoneNumber: '',
     termsAccepted: false, phoneOtp: '',
   };
 
@@ -100,13 +96,13 @@ export class RegisterComponent {
       && !this.emailError
       && !this.phoneError
       && !this.hrManagerError
-      && (this.accountType() === 'restaurant' || (!this.sectorError && !this.employeeCountError && !this.nineaError))
+      && (this.accountType() === 'restaurant' || (!this.sectorError && !this.employeeCountError))
       && !this.locationError
       && !this.cityError
       && !this.passwordError
       && !this.confirmPasswordError
       && (this.accountType() !== 'restaurant' || (!this.districtError && !this.payoutPhoneError
-        && !this.nineaError && !this.salesRepCodeError && !this.termsAcceptanceError && !this.phoneOtpError));
+        && !this.termsAcceptanceError && !this.phoneOtpError));
   }
 
   togglePassword(): void {
@@ -171,14 +167,12 @@ export class RegisterComponent {
           district: this.form.district.trim(),
           payoutOperator: this.form.payoutOperator,
           payoutPhoneNumber: this.normalizePhone(this.form.payoutPhoneNumber),
-          salesRepCode: this.form.salesRepCode.trim() || undefined,
           termsAccepted: this.form.termsAccepted,
           termsVersion: this.terms()?.version,
           phoneOtp: this.form.phoneOtp.trim(),
         } : {}),
         sector: this.form.sector.trim() || undefined,
         employeeCount: this.form.employeeCount ? Number(this.form.employeeCount) : undefined,
-        registrationNumber: this.form.ninea.trim() || undefined,
         location: this.form.location,
         city: this.form.city,
       }));
@@ -226,7 +220,6 @@ export class RegisterComponent {
     if (!['WAVE', 'ORANGE_MONEY'].includes(this.form.payoutOperator)) return 'Choisissez un opérateur de réception.';
     return isValidSenegalPhone(this.form.payoutPhoneNumber) ? '' : 'Saisissez un numéro de réception sénégalais valide.';
   }
-  get salesRepCodeError(): string { return !this.form.salesRepCode.trim() || /^[A-Za-z0-9_-]{1,40}$/.test(this.form.salesRepCode.trim()) ? '' : 'Code commerciale invalide (40 caractères maximum).'; }
   get termsAcceptanceError(): string {
     if (!this.terms()) return 'Les conditions générales doivent être publiées avant l’inscription.';
     return this.form.termsAccepted ? '' : 'Veuillez accepter les conditions générales.';
@@ -264,9 +257,6 @@ export class RegisterComponent {
     return this.submitted() && !!this.employeeCountError;
   }
 
-  showNineaError(): boolean {
-    return this.submitted() && !!this.nineaError;
-  }
 
   get companyNameError(): string {
     const label = this.accountType() === 'restaurant' ? 'de l’établissement' : 'de l’entreprise';
@@ -302,12 +292,6 @@ export class RegisterComponent {
   get employeeCountError(): string {
     if (!hasValue(this.form.employeeCount)) return 'Le nombre de salaries est requis.';
     if (!isPositiveInteger(this.form.employeeCount)) return 'Le nombre de salaries doit etre un entier positif.';
-    return '';
-  }
-
-  get nineaError(): string {
-    if (!hasValue(this.form.ninea)) return this.accountType() === 'restaurant' ? '' : 'Le NINEA ou RCCM est requis.';
-    if (!isValidNinea(this.form.ninea)) return 'Le NINEA ou RCCM doit contenir entre 6 et 20 caracteres valides.';
     return '';
   }
 

@@ -176,20 +176,6 @@
               }
             </div>
           </div>
-          <div class="field">
-            <label for="ninea">NINEA / RCCM</label>
-            <input
-              pInputText
-              id="ninea"
-              name="ninea"
-              type="text"
-              [(ngModel)]="form.ninea"
-              placeholder="Ex : SN-DKR-2024-A-1234"
-              [class.input-invalid]="showNineaError()" />
-            @if (showNineaError()) {
-              <small class="field-error">{{ nineaError }}</small>
-            }
-          </div>
           }
           </div>
         </div>
@@ -298,16 +284,6 @@
                 <label for="payoutPhoneNumber">Numéro de réception *</label>
                 <input pInputText id="payoutPhoneNumber" name="payoutPhoneNumber" type="tel" [(ngModel)]="form.payoutPhoneNumber" placeholder="77 123 45 67" />
                 @if (submitted() && payoutPhoneError) { <small class="field-error">{{ payoutPhoneError }}</small> }
-              </div>
-              <div class="field">
-                <label for="ninea">NINEA (facultatif)</label>
-                <input pInputText id="ninea" name="ninea" [(ngModel)]="form.ninea" maxlength="20" />
-                @if (showNineaError()) { <small class="field-error">{{ nineaError }}</small> }
-              </div>
-              <div class="field">
-                <label for="salesRepCode">Code de la commerciale (facultatif)</label>
-                <input pInputText id="salesRepCode" name="salesRepCode" [(ngModel)]="form.salesRepCode" maxlength="40" />
-                @if (submitted() && salesRepCodeError) { <small class="field-error">{{ salesRepCodeError }}</small> }
               </div>
             </div>
           </div>

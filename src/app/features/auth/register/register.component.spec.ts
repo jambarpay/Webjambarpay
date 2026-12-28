@@ -116,7 +116,7 @@ describe('Public partner registration', () => {
   it('keeps enterprise registration independent of partner categories', async () => {
     route.snapshot.queryParamMap = convertToParamMap({ type: 'enterprise' });
     const form = component();
-    Object.assign(form.form, { sector: 'Services', employeeCount: '5', ninea: 'SN-DKR-123456' });
+    Object.assign(form.form, { sector: 'Services', employeeCount: '5' });
     await form.onSubmit();
     expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({ role: 'ENTREPRISE' }));
     expect(post.calls.mostRecent().args[1].partnerType).toBeUndefined();
@@ -150,14 +150,13 @@ describe('Public partner registration', () => {
     expect(form.form.phoneOtp).toBe('');
   });
 
-  it('keeps NINEA optional but rejects malformed nonempty NINEA', async () => {
+  it('submits partner registration without NINEA or a sales representative code', async () => {
     const form = component(); form.continueToDetails();
-    form.form.ninea = 'bad'; await form.onSubmit();
-    expect(post).not.toHaveBeenCalled();
-    form.form.ninea = ''; await form.onSubmit();
+    await form.onSubmit();
     expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({
       payoutOperator: 'WAVE', payoutPhoneNumber: '770001122', termsAccepted: true, termsVersion: 'v1', phoneOtp: '123456',
     }));
+    expect(post.calls.mostRecent().args[1].salesRepCode).toBeUndefined();
     expect(post.calls.mostRecent().args[1].registrationNumber).toBeUndefined();
   });
 
