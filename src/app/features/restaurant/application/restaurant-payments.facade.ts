@@ -26,6 +26,7 @@ interface BackendRestaurantDto {
   id: string;
   name: string;
   phoneNumber: string;
+  payoutPhoneNumber?: string | null;
   country: string;
   city: string;
   district: string;
@@ -60,7 +61,7 @@ interface CachedRestaurantQr {
   ownerId: string;
   restaurantId: string;
   restaurantName: string;
-  phoneNumber: string;
+  paymentPhoneNumber: string;
   qrCodeUrl: string;
   cachedAt: string;
 }
@@ -108,7 +109,8 @@ export class RestaurantPaymentsFacade {
           return;
         }
         this.restaurantName.set(restaurant.name || 'Votre restaurant');
-        this.qrPhoneNumber.set(restaurant.phoneNumber);
+        const paymentPhoneNumber = restaurant.payoutPhoneNumber?.trim() || 'Indisponible';
+        this.qrPhoneNumber.set(paymentPhoneNumber);
         const cachedQr = this.readCachedQr(ownerId);
         if (cachedQr && cachedQr.restaurantId !== restaurant.id) {
           // Do not show a QR belonging to a previous restaurant after the
@@ -219,7 +221,7 @@ export class RestaurantPaymentsFacade {
         ownerId,
         restaurantId: restaurant.id,
         restaurantName: restaurant.name || 'Votre restaurant',
-        phoneNumber: restaurant.phoneNumber,
+        paymentPhoneNumber,
         qrCodeUrl,
         cachedAt: new Date().toISOString(),
       });
@@ -293,7 +295,9 @@ export class RestaurantPaymentsFacade {
         ownerId,
         restaurantId: cached.restaurantId,
         restaurantName: typeof cached.restaurantName === 'string' ? cached.restaurantName : 'Votre restaurant',
-        phoneNumber: typeof cached.phoneNumber === 'string' ? cached.phoneNumber : 'Indisponible',
+        paymentPhoneNumber: typeof cached.paymentPhoneNumber === 'string'
+          ? cached.paymentPhoneNumber
+          : 'Indisponible',
         qrCodeUrl: cached.qrCodeUrl,
         cachedAt: typeof cached.cachedAt === 'string' ? cached.cachedAt : '',
       };
@@ -307,7 +311,7 @@ export class RestaurantPaymentsFacade {
     if (!cachedQr) return false;
 
     this.restaurantName.set(cachedQr.restaurantName);
-    this.qrPhoneNumber.set(cachedQr.phoneNumber);
+    this.qrPhoneNumber.set(cachedQr.paymentPhoneNumber);
     this.qrCodeUrl.set(cachedQr.qrCodeUrl);
     this.qrCodeStatus.set('ready');
     return true;
