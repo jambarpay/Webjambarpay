@@ -299,8 +299,6 @@
                 <button type="button" class="send-code-btn" [disabled]="!!phoneError || sendingCode()" (click)="sendPhoneCode()">{{ sendingCode() ? 'Envoi…' : 'Renvoyer le code' }}</button>
               </div>
               @if (codeMessage()) { <p role="status">{{ codeMessage() }}</p> }
-            } @else {
-              <p class="code-hint">Un code de confirmation sera envoyé à ce numéro après votre premier clic sur « Créer mon compte partenaire ».</p>
             }
             @if (submitted() && hasCurrentPhoneCode && phoneOtpError) { <small class="field-error">{{ phoneOtpError }}</small> }
           </div>
