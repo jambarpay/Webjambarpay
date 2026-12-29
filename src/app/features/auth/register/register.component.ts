@@ -244,6 +244,13 @@ export class RegisterComponent {
       this.startResendCooldown(response.data.retryAfterSeconds ?? 60);
       this.codeMessage.set(`Code envoyé par ${response.data.channel === 'WHATSAPP' ? 'WhatsApp' : 'SMS'}. Valable 10 minutes.`);
     } catch (error) {
+      if (error instanceof ApiHttpError && error.status === 409) {
+        this.codeSentTo.set('');
+        this.form.phoneOtp = '';
+        this.registrationStep.set(2);
+        this.errorMessage.set('Ce numéro est déjà associé à un compte. Connectez-vous ou utilisez un autre numéro.');
+        return;
+      }
       if (error instanceof ApiHttpError && error.status === 429) this.startResendCooldown(60);
       this.errorMessage.set(userErrorMessage(error, 'Envoi du code impossible.'));
     }
