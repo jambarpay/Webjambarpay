@@ -213,11 +213,13 @@ export class RegisterComponent {
     this.codeMessage.set('');
     this.errorMessage.set('');
     const phone = this.normalizePhone(this.form.phone);
+    // Render the OTP entry immediately. The SMS provider can accept and send
+    // the code even when the HTTP response is lost or fails afterward.
+    this.codeSentTo.set(phone);
+    this.form.phoneOtp = '';
     try {
       const response = await firstValueFrom(this.api.post<{ data: { channel: string } }>(
         'auth/register/organization/send-code', { phoneNumber: phone }));
-      this.codeSentTo.set(phone);
-      this.form.phoneOtp = '';
       this.codeMessage.set(`Code envoyé par ${response.data.channel === 'WHATSAPP' ? 'WhatsApp' : 'SMS'}. Valable 10 minutes.`);
     } catch (error) { this.errorMessage.set(userErrorMessage(error, 'Envoi du code impossible.')); }
     finally { this.sendingCode.set(false); }
