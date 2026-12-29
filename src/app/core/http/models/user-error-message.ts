@@ -8,6 +8,7 @@ export function userErrorMessage(error: unknown, fallback: string): string {
     }
     if (error.status === 401) return 'Votre session a expiré. Reconnectez-vous.';
     if (error.status === 403) return 'Vous ne disposez pas des autorisations nécessaires.';
+    if (error.status === 429) return 'Un code a déjà été demandé. Saisissez le code reçu ou attendez 60 secondes avant un nouvel envoi (3 demandes maximum par heure).';
     if (error.status >= 500) return 'Le service rencontre une erreur temporaire. Réessayez dans quelques instants.';
     return safeLocalMessage(error.message) ? error.message.trim() : fallback;
   }
