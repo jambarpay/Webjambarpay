@@ -171,6 +171,7 @@ export class RestaurantPaymentsFacade {
     restaurant: BackendRestaurantDto,
     ownerId: string,
   ): Promise<void> {
+    const paymentPhoneNumber = restaurant.payoutPhoneNumber?.trim() || 'Indisponible';
     if (restaurant.status === 'SUSPENDED' || restaurant.status === 'DISABLED') {
       this.clearCachedQr(ownerId);
       this.clearQrImage();
