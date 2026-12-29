@@ -29,8 +29,9 @@ describe('Public partner registration', () => {
       companyName: 'Partenaire Test', email: 'awa@example.org', phone: '+221 77 000 11 22',
       hrManager: 'Awa Ndiaye', location: 'Grand Yoff', city: 'Dakar',
       password: 'ExamplePassword123', confirmPassword: 'ExamplePassword123',
-      district: 'Grand Yoff', termsAccepted: true,
+      district: 'Grand Yoff', termsAccepted: true, phoneOtp: '123456',
     });
+    result.codeSentTo.set('770001122');
     return result;
   }
 
@@ -120,18 +121,32 @@ describe('Public partner registration', () => {
     expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({ role: 'ENTREPRISE' }));
     expect(post.calls.mostRecent().args[1].partnerType).toBeUndefined();
   });
-  it('requires terms acceptance but does not require an SMS code', async () => {
+  it('requires terms acceptance and an SMS code sent to the current phone', async () => {
     const form = component();
     form.continueToDetails();
     form.form.termsAccepted = false;
     await form.onSubmit();
     expect(post).not.toHaveBeenCalled();
     form.form.termsAccepted = true;
+    form.form.phoneOtp = '';
+    await form.onSubmit();
+    expect(post).not.toHaveBeenCalled();
+    form.form.phoneOtp = '123456';
     await form.onSubmit();
     expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({
-      role: 'RESTAURANT', termsAccepted: true, termsVersion: 'v1',
+      role: 'RESTAURANT', termsAccepted: true, termsVersion: 'v1', phoneOtp: '123456',
     }));
-    expect(post.calls.mostRecent().args[1].phoneOtp).toBeUndefined();
+  });
+
+  it('sends an OTP to the normalized phone number and clears an old code', async () => {
+    post.and.returnValue(of({ data: { channel: 'SMS' } }));
+    const form = component();
+    form.form.phoneOtp = '123456';
+    await form.sendPhoneCode();
+    expect(post).toHaveBeenCalledOnceWith('auth/register/organization/send-code', { phoneNumber: '770001122' });
+    expect(form.codeSentTo()).toBe('770001122');
+    expect(form.form.phoneOtp).toBe('');
+    expect(form.codeMessage()).toContain('SMS');
   });
 
   it('submits partner registration without NINEA or a sales representative code', async () => {

@@ -13,6 +13,8 @@ test.describe('Inscription partenaire', () => {
         await route.fulfill(termsPublished ? { json: terms } : { status: 204 });
       } else if (path.startsWith('/api/v1/restaurants/terms/versions/')) {
         await route.fulfill({ json: terms });
+      } else if (path === '/api/v1/auth/register/organization/send-code') {
+        await route.fulfill({ json: { success: true, data: { channel: 'SMS', expiresInSeconds: 600, retryAfterSeconds: 60 } } });
       } else if (path === '/api/v1/auth/register/organization') {
         submissions.push(route.request().postDataJSON());
         await route.fulfill({ status: 201, json: { success: true, data: { id: 'test-owner' } } });
@@ -31,6 +33,11 @@ test.describe('Inscription partenaire', () => {
     await page.locator('#confirmPassword').fill('ExamplePassword123');
     await page.locator('#district').fill('Grand Yoff');
   }
+  async function enterOtp(page: Page) {
+    await page.getByRole('button', { name: 'Recevoir mon code par SMS', exact: true }).click();
+    await expect(page.getByText('Code envoyé par SMS. Valable 10 minutes.', { exact: true })).toBeVisible();
+    await page.locator('#phoneOtp').fill('123456');
+  }
   test('présente les quatre catégories et une case de conditions décochée', async ({ page }) => {
     await page.goto('/register?type=restaurant');
     await expect(page.getByRole('radio')).toHaveCount(4);
@@ -47,18 +54,18 @@ test.describe('Inscription partenaire', () => {
   });
 
   for (const category of [{ name: 'Restaurant', code: 'RESTAURANT' }, { name: 'Boutique', code: 'SHOP' }, { name: 'Supermarché', code: 'SUPERMARKET' }, { name: 'Marché', code: 'MARKET' }]) {
-    test(`inscrit ${category.name} après acceptation des conditions sans code SMS`, async ({ page }) => {
+    test(`inscrit ${category.name} après acceptation des conditions et validation SMS`, async ({ page }) => {
       await page.goto('/register?type=restaurant');
       await page.getByRole('radio', { name: new RegExp(`^${category.name}`) }).check();
       await page.getByRole('button', { name: 'Continuer', exact: true }).click();
       await details(page);
       await page.locator('#termsAccepted').check();
+      await enterOtp(page);
       await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).click();
       await expect(page.locator('.success-alert')).toContainText('en attente de validation');
       expect(submissions).toHaveLength(1);
       expect(submissions[0]).toMatchObject({ role: 'RESTAURANT', partnerType: category.code, district: 'Grand Yoff',
-        termsAccepted: true, termsVersion: terms.version });
-      expect(submissions[0]['phoneOtp']).toBeUndefined();
+        termsAccepted: true, termsVersion: terms.version, phoneOtp: '123456' });
       expect(submissions[0]['registrationNumber']).toBeUndefined();
       await expect(page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true })).toBeDisabled();
     });

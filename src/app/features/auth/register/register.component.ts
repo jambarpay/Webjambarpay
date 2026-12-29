@@ -32,6 +32,7 @@ interface RegisterForm {
   confirmPassword: string;
   district: string;
   termsAccepted: boolean;
+  phoneOtp: string;
 }
 
 @Component({
@@ -58,6 +59,9 @@ export class RegisterComponent {
   readonly terms = signal<RestaurantTermsVersion | null>(null);
   readonly termsLoading = signal(false);
   readonly termsError = signal('');
+  readonly sendingCode = signal(false);
+  readonly codeSentTo = signal('');
+  readonly codeMessage = signal('');
 
   form: RegisterForm = {
     partnerType: 'RESTAURANT',
@@ -73,6 +77,7 @@ export class RegisterComponent {
     confirmPassword: '',
     district: '',
     termsAccepted: false,
+    phoneOtp: '',
   };
 
   readonly passwordMinLength = 8;
@@ -95,7 +100,7 @@ export class RegisterComponent {
       && !this.cityError
       && !this.passwordError
       && !this.confirmPasswordError
-      && (this.accountType() !== 'restaurant' || (!this.districtError && !this.termsAcceptanceError));
+      && (this.accountType() !== 'restaurant' || (!this.districtError && !this.termsAcceptanceError && !this.phoneOtpError));
   }
 
   togglePassword(): void {
@@ -160,6 +165,7 @@ export class RegisterComponent {
           district: this.form.district.trim(),
           termsAccepted: this.form.termsAccepted,
           termsVersion: this.terms()?.version,
+          phoneOtp: this.form.phoneOtp.trim(),
         } : {}),
         sector: this.form.sector.trim() || undefined,
         employeeCount: this.form.employeeCount ? Number(this.form.employeeCount) : undefined,
@@ -193,6 +199,29 @@ export class RegisterComponent {
   get termsAcceptanceError(): string {
     if (!this.terms()) return 'Les conditions d’utilisation doivent être publiées avant l’inscription.';
     return this.form.termsAccepted ? '' : 'Veuillez accepter les conditions d’utilisation.';
+  }
+
+  async sendPhoneCode(): Promise<void> {
+    if (this.phoneError || this.sendingCode() || this.submitting() || this.successMessage()) return;
+    this.sendingCode.set(true);
+    this.codeMessage.set('');
+    this.errorMessage.set('');
+    const phone = this.normalizePhone(this.form.phone);
+    try {
+      const response = await firstValueFrom(this.api.post<{ data: { channel: string } }>(
+        'auth/register/organization/send-code', { phoneNumber: phone }));
+      this.codeSentTo.set(phone);
+      this.form.phoneOtp = '';
+      this.codeMessage.set(`Code envoyé par ${response.data.channel === 'WHATSAPP' ? 'WhatsApp' : 'SMS'}. Valable 10 minutes.`);
+    } catch (error) { this.errorMessage.set(userErrorMessage(error, 'Envoi du code impossible.')); }
+    finally { this.sendingCode.set(false); }
+  }
+
+  private normalizePhone(phone: string): string { return phone.replace(/\D/g, '').replace(/^221/, ''); }
+
+  get phoneOtpError(): string {
+    if (this.codeSentTo() !== this.normalizePhone(this.form.phone)) return 'Demandez un code pour ce numéro de téléphone.';
+    return /^[0-9]{6}$/.test(this.form.phoneOtp.trim()) ? '' : 'Saisissez le code de validation à 6 chiffres.';
   }
 
   private getRegistrationErrorMessage(error: unknown): string {
