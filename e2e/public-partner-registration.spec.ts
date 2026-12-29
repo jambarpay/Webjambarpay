@@ -34,7 +34,8 @@ test.describe('Inscription partenaire', () => {
     await page.locator('#district').fill('Grand Yoff');
   }
   async function enterOtp(page: Page) {
-    await page.getByRole('button', { name: 'Recevoir mon code par SMS', exact: true }).click();
+    await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Vérifiez votre téléphone' })).toBeVisible();
     await expect(page.getByText('Code envoyé par SMS. Valable 10 minutes.', { exact: true })).toBeVisible();
     await page.locator('#phoneOtp').fill('123456');
   }
@@ -61,13 +62,13 @@ test.describe('Inscription partenaire', () => {
       await details(page);
       await page.locator('#termsAccepted').check();
       await enterOtp(page);
-      await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).click();
+      await page.getByRole('button', { name: 'Vérifier et créer mon compte', exact: true }).click();
       await expect(page.locator('.success-alert')).toContainText('en attente de validation');
       expect(submissions).toHaveLength(1);
       expect(submissions[0]).toMatchObject({ role: 'RESTAURANT', partnerType: category.code, district: 'Grand Yoff',
         termsAccepted: true, termsVersion: terms.version, phoneOtp: '123456' });
       expect(submissions[0]['registrationNumber']).toBeUndefined();
-      await expect(page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true })).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Vérifier et créer mon compte', exact: true })).toBeDisabled();
     });
   }
 
