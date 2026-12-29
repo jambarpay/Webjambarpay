@@ -171,7 +171,7 @@ export class RegisterComponent {
           partnerType: this.form.partnerType,
           district: this.form.district.trim(),
           termsAccepted: this.form.termsAccepted,
-          termsVersion: this.terms()?.version,
+          termsVersion: this.terms()?.version ?? 'PENDING_PUBLICATION',
           phoneOtp: this.form.phoneOtp.trim(),
         } : {}),
         sector: this.form.sector.trim() || undefined,
@@ -204,7 +204,6 @@ export class RegisterComponent {
   }
 
   get termsAcceptanceError(): string {
-    if (!this.terms()) return 'Les conditions d’utilisation doivent être publiées avant l’inscription.';
     return this.form.termsAccepted ? '' : 'Veuillez accepter les conditions d’utilisation.';
   }
 
