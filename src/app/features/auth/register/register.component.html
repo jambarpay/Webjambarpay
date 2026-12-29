@@ -43,13 +43,17 @@
       <form class="register-form" (ngSubmit)="onSubmit()" novalidate>
         @if (accountType() === 'restaurant') {
           <ol class="registration-progress" aria-label="Étapes d’inscription">
-            <li [class.active]="registrationStep() === 1" [class.done]="registrationStep() === 2"
+            <li [class.active]="registrationStep() === 1" [class.done]="registrationStep() >= 2"
               [attr.aria-current]="registrationStep() === 1 ? 'step' : null">
-              <span class="progress-number">{{ registrationStep() === 2 ? '✓' : '1' }}</span>
+              <span class="progress-number">{{ registrationStep() >= 2 ? '✓' : '1' }}</span>
               Votre activité
             </li>
-            <li [class.active]="registrationStep() === 2" [attr.aria-current]="registrationStep() === 2 ? 'step' : null">
-              <span class="progress-number">2</span> Votre établissement
+            <li [class.active]="registrationStep() === 2" [class.done]="registrationStep() === 3"
+              [attr.aria-current]="registrationStep() === 2 ? 'step' : null">
+              <span class="progress-number">{{ registrationStep() === 3 ? '✓' : '2' }}</span> Votre établissement
+            </li>
+            <li [class.active]="registrationStep() === 3" [attr.aria-current]="registrationStep() === 3 ? 'step' : null">
+              <span class="progress-number">3</span> Vérification
             </li>
           </ol>
         }
@@ -60,6 +64,30 @@
           <button type="button" class="btn-submit" (click)="continueToDetails()">
             Continuer <i class="pi pi-arrow-right" aria-hidden="true"></i>
           </button>
+        } @else if (accountType() === 'restaurant' && registrationStep() === 3) {
+          <section class="otp-page" aria-labelledby="otp-title">
+            <button type="button" class="otp-back-btn" (click)="backToDetails()">
+              <i class="pi pi-arrow-left" aria-hidden="true"></i> Retour au formulaire
+            </button>
+            <div class="otp-icon" aria-hidden="true"><i class="pi pi-mobile"></i></div>
+            <h2 id="otp-title">Vérifiez votre téléphone</h2>
+            <p class="otp-description">Saisissez le code à 6 chiffres envoyé au <strong>+221 {{ normalizedPhoneForDisplay }}</strong>.</p>
+            @if (codeMessage()) { <p class="otp-status" role="status">{{ codeMessage() }}</p> }
+            <div class="field otp-code-field">
+              <label for="phoneOtp">Code de vérification</label>
+              <input pInputText id="phoneOtp" name="phoneOtp" [(ngModel)]="form.phoneOtp"
+                inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"
+                [class.input-invalid]="submitted() && !!phoneOtpError" />
+              @if (submitted() && phoneOtpError) { <small class="field-error">{{ phoneOtpError }}</small> }
+            </div>
+            <button type="button" class="otp-resend-btn" [disabled]="sendingCode() || submitting()"
+              (click)="sendPhoneCode()">{{ sendingCode() ? 'Envoi…' : 'Renvoyer le code' }}</button>
+            <button type="submit" class="btn-submit otp-submit-btn"
+              [disabled]="submitting() || sendingCode() || !!successMessage()"
+              [attr.aria-busy]="submitting() || sendingCode()">
+              {{ submitting() ? 'Vérification…' : 'Vérifier et créer mon compte' }}
+            </button>
+          </section>
         } @else {
         <fieldset class="registration-details" [disabled]="submitting() || !!successMessage()">
           <legend class="visually-hidden">Informations d’inscription</legend>
@@ -290,17 +318,6 @@
               <button type="button" (click)="loadTerms()">Réessayer</button>
             }
             @if (submitted() && termsAcceptanceError) { <small class="field-error">{{ termsAcceptanceError }}</small> }
-            @if (hasCurrentPhoneCode) {
-              <div class="verification-row">
-                <div class="field">
-                  <label for="phoneOtp">Code reçu par SMS ou WhatsApp *</label>
-                  <input pInputText id="phoneOtp" name="phoneOtp" [(ngModel)]="form.phoneOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" />
-                </div>
-                <button type="button" class="send-code-btn" [disabled]="!!phoneError || sendingCode()" (click)="sendPhoneCode()">{{ sendingCode() ? 'Envoi…' : 'Renvoyer le code' }}</button>
-              </div>
-              @if (codeMessage()) { <p role="status">{{ codeMessage() }}</p> }
-            }
-            @if (submitted() && hasCurrentPhoneCode && phoneOtpError) { <small class="field-error">{{ phoneOtpError }}</small> }
           </div>
         }
 

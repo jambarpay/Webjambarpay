@@ -54,7 +54,7 @@ export class RegisterComponent {
   submitted = signal(false);
   successMessage = signal('');
   errorMessage = signal('');
-  readonly registrationStep = signal<1 | 2>(1);
+  readonly registrationStep = signal<1 | 2 | 3>(1);
   readonly submitting = signal(false);
   readonly terms = signal<RestaurantTermsVersion | null>(null);
   readonly termsLoading = signal(false);
@@ -134,6 +134,13 @@ export class RegisterComponent {
     this.errorMessage.set('');
   }
 
+  backToDetails(): void {
+    if (this.submitting() || this.sendingCode() || this.successMessage()) return;
+    this.registrationStep.set(2);
+    this.submitted.set(false);
+    this.errorMessage.set('');
+  }
+
   async onSubmit(): Promise<void> {
     if (this.submitting() || this.sendingCode() || this.successMessage()) return;
     if (this.accountType() === 'restaurant' && this.registrationStep() === 1) {
@@ -147,12 +154,18 @@ export class RegisterComponent {
     this.form.city = this.form.city.trim();
 
     const hasCurrentPhoneCode = this.codeSentTo() === this.normalizePhone(this.form.phone);
-    if (!this.isFormValid(this.accountType() !== 'restaurant' || hasCurrentPhoneCode)) {
+    const requirePhoneOtp = this.accountType() !== 'restaurant' || this.registrationStep() === 3;
+    if (!this.isFormValid(requirePhoneOtp)) {
       return;
     }
 
-    if (this.accountType() === 'restaurant' && !hasCurrentPhoneCode) {
-      await this.sendPhoneCode();
+    if (this.accountType() === 'restaurant' && this.registrationStep() === 2) {
+      if (hasCurrentPhoneCode) {
+        this.registrationStep.set(3);
+        this.submitted.set(false);
+      } else {
+        await this.sendPhoneCode();
+      }
       return;
     }
 
@@ -217,6 +230,8 @@ export class RegisterComponent {
     // the code even when the HTTP response is lost or fails afterward.
     this.codeSentTo.set(phone);
     this.form.phoneOtp = '';
+    this.registrationStep.set(3);
+    this.submitted.set(false);
     try {
       const response = await firstValueFrom(this.api.post<{ data: { channel: string } }>(
         'auth/register/organization/send-code', { phoneNumber: phone }));
@@ -229,6 +244,10 @@ export class RegisterComponent {
 
   get hasCurrentPhoneCode(): boolean {
     return !!this.codeSentTo() && this.codeSentTo() === this.normalizePhone(this.form.phone);
+  }
+
+  get normalizedPhoneForDisplay(): string {
+    return this.normalizePhone(this.form.phone);
   }
 
   get phoneOtpError(): string {
