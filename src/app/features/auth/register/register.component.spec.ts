@@ -48,6 +48,7 @@ describe('Public partner registration', () => {
       form.form.partnerType = category.value;
       form.continueToDetails();
       await form.onSubmit();
+      await form.onSubmit();
       expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({
         role: 'RESTAURANT', partnerType: category.value, organizationName: 'Partenaire Test',
         phoneNumber: '770001122', firstName: 'Awa', lastName: 'Ndiaye',
@@ -64,6 +65,7 @@ describe('Public partner registration', () => {
     form.continueToDetails();
     expect(form.form.companyName).toBe('Partenaire Test');
     expect(form.form.password).toBe('ExamplePassword123');
+    await form.onSubmit();
     await form.onSubmit();
     expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({ partnerType: 'MARKET' }));
   });
@@ -82,11 +84,12 @@ describe('Public partner registration', () => {
     post.and.returnValue(response);
     const form = component();
     form.continueToDetails();
+    await form.onSubmit();
     const submission = form.onSubmit();
     expect(form.submitting()).toBeTrue();
     await form.onSubmit();
     form.backToCategory();
-    expect(form.registrationStep()).toBe(2);
+    expect(form.registrationStep()).toBe(3);
     expect(post).toHaveBeenCalledTimes(1);
     response.next({ data: { id: 'created' } });
     response.complete();
@@ -101,6 +104,7 @@ describe('Public partner registration', () => {
     const form = component();
     form.form.partnerType = 'SHOP';
     form.continueToDetails();
+    await form.onSubmit();
     await form.onSubmit();
     expect(form.errorMessage()).toBe('Inscription indisponible.');
     expect(form.submitting()).toBeFalse();
@@ -151,6 +155,7 @@ describe('Public partner registration', () => {
 
   it('submits partner registration without NINEA or a sales representative code', async () => {
     const form = component(); form.continueToDetails();
+    await form.onSubmit();
     await form.onSubmit();
     expect(post).toHaveBeenCalledOnceWith('auth/register/organization', jasmine.objectContaining({
       district: 'Grand Yoff',
