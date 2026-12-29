@@ -1,6 +1,6 @@
 import { ApiHttpError } from '../../../core/http/models/api-http.error';
 import { RestaurantTermsVersion } from '../../restaurants/domain/restaurant-terms.model';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -48,6 +48,7 @@ interface RegisterForm {
 export class RegisterComponent {
   private readonly api = inject(BackendApiClient);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   accountType = signal<'enterprise' | 'restaurant'>('enterprise');
   showPassword = signal(false);
   showConfirmPassword = signal(false);
@@ -62,6 +63,8 @@ export class RegisterComponent {
   readonly sendingCode = signal(false);
   readonly codeSentTo = signal('');
   readonly codeMessage = signal('');
+  readonly resendWaitSeconds = signal(0);
+  private resendCooldownTimer: ReturnType<typeof setInterval> | null = null;
 
   form: RegisterForm = {
     partnerType: 'RESTAURANT',
@@ -83,6 +86,9 @@ export class RegisterComponent {
   readonly passwordMinLength = 8;
 
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.resendCooldownTimer !== null) clearInterval(this.resendCooldownTimer);
+    });
     if (this.route.snapshot.queryParamMap.get('type') === 'restaurant') {
       this.accountType.set('restaurant');
       this.loadTerms();
@@ -233,11 +239,29 @@ export class RegisterComponent {
     this.registrationStep.set(3);
     this.submitted.set(false);
     try {
-      const response = await firstValueFrom(this.api.post<{ data: { channel: string } }>(
+      const response = await firstValueFrom(this.api.post<{ data: { channel: string; retryAfterSeconds?: number } }>(
         'auth/register/organization/send-code', { phoneNumber: phone }));
+      this.startResendCooldown(response.data.retryAfterSeconds ?? 60);
       this.codeMessage.set(`Code envoyé par ${response.data.channel === 'WHATSAPP' ? 'WhatsApp' : 'SMS'}. Valable 10 minutes.`);
-    } catch (error) { this.errorMessage.set(userErrorMessage(error, 'Envoi du code impossible.')); }
+    } catch (error) {
+      if (error instanceof ApiHttpError && error.status === 429) this.startResendCooldown(60);
+      this.errorMessage.set(userErrorMessage(error, 'Envoi du code impossible.'));
+    }
     finally { this.sendingCode.set(false); }
+  }
+
+  private startResendCooldown(seconds: number): void {
+    if (this.resendCooldownTimer !== null) clearInterval(this.resendCooldownTimer);
+    const initialSeconds = Math.max(1, Math.ceil(seconds));
+    this.resendWaitSeconds.set(initialSeconds);
+    this.resendCooldownTimer = setInterval(() => {
+      const remaining = this.resendWaitSeconds() - 1;
+      this.resendWaitSeconds.set(Math.max(0, remaining));
+      if (remaining <= 0 && this.resendCooldownTimer !== null) {
+        clearInterval(this.resendCooldownTimer);
+        this.resendCooldownTimer = null;
+      }
+    }, 1000);
   }
 
   private normalizePhone(phone: string): string { return phone.replace(/\D/g, '').replace(/^221/, ''); }

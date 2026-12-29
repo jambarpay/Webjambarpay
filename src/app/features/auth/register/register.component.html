@@ -80,8 +80,11 @@
                 [class.input-invalid]="submitted() && !!phoneOtpError" />
               @if (submitted() && phoneOtpError) { <small class="field-error">{{ phoneOtpError }}</small> }
             </div>
-            <button type="button" class="otp-resend-btn" [disabled]="sendingCode() || submitting()"
-              (click)="sendPhoneCode()">{{ sendingCode() ? 'Envoi…' : 'Renvoyer le code' }}</button>
+            <button type="button" class="otp-resend-btn"
+              [disabled]="sendingCode() || submitting() || resendWaitSeconds() > 0"
+              (click)="sendPhoneCode()">
+              {{ sendingCode() ? 'Envoi…' : resendWaitSeconds() > 0 ? 'Renvoyer dans ' + resendWaitSeconds() + ' s' : 'Renvoyer le code' }}
+            </button>
             <button type="submit" class="btn-submit otp-submit-btn"
               [disabled]="submitting() || sendingCode() || !!successMessage()"
               [attr.aria-busy]="submitting() || sendingCode()">

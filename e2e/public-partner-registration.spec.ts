@@ -37,6 +37,7 @@ test.describe('Inscription partenaire', () => {
     await page.getByRole('button', { name: 'Créer mon compte partenaire', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Vérifiez votre téléphone' })).toBeVisible();
     await expect(page.getByText('Code envoyé par SMS. Valable 10 minutes.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Renvoyer dans \d+ s/ })).toBeDisabled();
     await page.locator('#phoneOtp').fill('123456');
   }
   test('présente les quatre catégories et une case de conditions décochée', async ({ page }) => {
