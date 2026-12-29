@@ -89,7 +89,7 @@ export class RegisterComponent {
     }
   }
 
-  private isFormValid(): boolean {
+  private isFormValid(requirePhoneOtp = true): boolean {
     return (this.accountType() !== 'restaurant' || isPartnerType(this.form.partnerType))
       && !this.companyNameError
       && !this.emailError
@@ -100,7 +100,8 @@ export class RegisterComponent {
       && !this.cityError
       && !this.passwordError
       && !this.confirmPasswordError
-      && (this.accountType() !== 'restaurant' || (!this.districtError && !this.termsAcceptanceError && !this.phoneOtpError));
+      && (this.accountType() !== 'restaurant' || (!this.districtError && !this.termsAcceptanceError
+        && (!requirePhoneOtp || !this.phoneOtpError)));
   }
 
   togglePassword(): void {
@@ -134,7 +135,7 @@ export class RegisterComponent {
   }
 
   async onSubmit(): Promise<void> {
-    if (this.submitting() || this.successMessage()) return;
+    if (this.submitting() || this.sendingCode() || this.successMessage()) return;
     if (this.accountType() === 'restaurant' && this.registrationStep() === 1) {
       this.continueToDetails();
       return;
@@ -145,7 +146,13 @@ export class RegisterComponent {
     this.form.location = this.form.location.trim();
     this.form.city = this.form.city.trim();
 
-    if (!this.isFormValid()) {
+    const hasCurrentPhoneCode = this.codeSentTo() === this.normalizePhone(this.form.phone);
+    if (!this.isFormValid(this.accountType() !== 'restaurant' || hasCurrentPhoneCode)) {
+      return;
+    }
+
+    if (this.accountType() === 'restaurant' && !hasCurrentPhoneCode) {
+      await this.sendPhoneCode();
       return;
     }
 
@@ -218,6 +225,10 @@ export class RegisterComponent {
   }
 
   private normalizePhone(phone: string): string { return phone.replace(/\D/g, '').replace(/^221/, ''); }
+
+  get hasCurrentPhoneCode(): boolean {
+    return !!this.codeSentTo() && this.codeSentTo() === this.normalizePhone(this.form.phone);
+  }
 
   get phoneOtpError(): string {
     if (this.codeSentTo() !== this.normalizePhone(this.form.phone)) return 'Demandez un code pour ce numéro de téléphone.';

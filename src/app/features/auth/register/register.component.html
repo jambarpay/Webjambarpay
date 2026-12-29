@@ -290,20 +290,24 @@
               <button type="button" (click)="loadTerms()">Réessayer</button>
             }
             @if (submitted() && termsAcceptanceError) { <small class="field-error">{{ termsAcceptanceError }}</small> }
-            <div class="verification-row">
-              <button type="button" class="send-code-btn" [disabled]="!!phoneError || sendingCode()" (click)="sendPhoneCode()">{{ sendingCode() ? 'Envoi…' : (codeSentTo() ? 'Renvoyer le code' : 'Recevoir mon code par SMS') }}</button>
-              <div class="field">
-                <label for="phoneOtp">Code reçu par SMS ou WhatsApp *</label>
-                <input pInputText id="phoneOtp" name="phoneOtp" [(ngModel)]="form.phoneOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" />
+            @if (hasCurrentPhoneCode) {
+              <div class="verification-row">
+                <div class="field">
+                  <label for="phoneOtp">Code reçu par SMS ou WhatsApp *</label>
+                  <input pInputText id="phoneOtp" name="phoneOtp" [(ngModel)]="form.phoneOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" />
+                </div>
+                <button type="button" class="send-code-btn" [disabled]="!!phoneError || sendingCode()" (click)="sendPhoneCode()">{{ sendingCode() ? 'Envoi…' : 'Renvoyer le code' }}</button>
               </div>
-            </div>
-            @if (codeMessage()) { <p role="status">{{ codeMessage() }}</p> }
-            @if (submitted() && phoneOtpError) { <small class="field-error">{{ phoneOtpError }}</small> }
+              @if (codeMessage()) { <p role="status">{{ codeMessage() }}</p> }
+            } @else {
+              <p class="code-hint">Un code de confirmation sera envoyé à ce numéro après votre premier clic sur « Créer mon compte partenaire ».</p>
+            }
+            @if (submitted() && hasCurrentPhoneCode && phoneOtpError) { <small class="field-error">{{ phoneOtpError }}</small> }
           </div>
         }
 
-        <button type="submit" class="btn-submit" [disabled]="submitting() || !!successMessage()" [attr.aria-busy]="submitting()">
-          {{ submitting() ? 'Création en cours…' : (accountType() === 'restaurant' ? 'Créer mon compte partenaire' : 'S’inscrire') }}
+        <button type="submit" class="btn-submit" [disabled]="submitting() || sendingCode() || !!successMessage()" [attr.aria-busy]="submitting() || sendingCode()">
+          {{ submitting() ? 'Création en cours…' : sendingCode() ? 'Envoi du code…' : (accountType() === 'restaurant' ? (hasCurrentPhoneCode ? 'Confirmer le code et créer mon compte' : 'Créer mon compte partenaire') : 'S’inscrire') }}
         </button>
         </fieldset>
         }
